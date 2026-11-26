@@ -2,9 +2,17 @@ import type {
   AccessibilityOverrides,
   GlassSettings,
 } from '../types/glass';
-import { getRelativeLuminance, hexToRgb } from './contrast';
 import {
-  sampleGlassContrast,
+  blendOverBackdrop,
+  getApcaContrast,
+  getRelativeLuminance,
+  getWcagContrastRatio,
+  hexToRgb,
+} from './contrast';
+import {
+  extractBlurredBackdropSamples,
+  getRequiredApcaLc,
+  resolveEffectiveGlass,
   type SampleRegion,
 } from './pixelSampler';
 
@@ -24,7 +32,8 @@ export interface AutoFixInput {
  */
 export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
   const isLargeText =
-    input.settings.fontSize >= 18 && input.settings.fontWeight >= 600;
+    input.settings.fontSize >= 24 ||
+    (input.settings.fontSize >= 19 && input.settings.fontWeight >= 700);
   const targetRatio =
     input.targetLevel === 'AAA'
       ? isLargeText
@@ -33,15 +42,28 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
       : isLargeText
         ? 3.1
         : 4.6;
+  const targetApca = getRequiredApcaLc(
+    input.settings.fontSize,
+    input.settings.fontWeight
+  );
 
-  // Determine whether text is light or dark so glass tint opposes text polarity
   const textLum = getRelativeLuminance(hexToRgb(input.settings.textColor));
-  const optimalTintColor = textLum > 0.45 ? '#0b0f19' : '#f8fafc';
+  const optimalTintColor = textLum > 0.45 ? '#09090b' : '#fafafa';
 
-  // Ensure a healthy base blur so high-frequency noise doesn't break text
   const optimalBlur = Math.max(input.settings.blur, 22);
 
-  // First test keeping user's current tintColor, then fallback to optimal opposing tint
+  const baseSamples = extractBlurredBackdropSamples(
+    {
+      imageSource: input.imageSource,
+      settings: { ...input.settings, blur: optimalBlur },
+      a11y: input.a11y,
+      region: input.region,
+      includeScrollingText: input.includeScrollingText,
+      scrollOffset: input.scrollOffset,
+    },
+    input.a11y.reduceTransparency ? 0 : optimalBlur
+  );
+
   const candidateTints = [input.settings.tintColor, optimalTintColor];
 
   for (const candidateTint of candidateTints) {
@@ -54,22 +76,35 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
         tintOpacity: candidateOpacity,
       };
 
-      const metrics = sampleGlassContrast({
-        imageSource: input.imageSource,
-        settings: candidateSettings,
-        a11y: input.a11y,
-        region: input.region,
-        includeScrollingText: input.includeScrollingText,
-        scrollOffset: input.scrollOffset,
-      });
+      const { tintRgb, effectiveOpacity, textRgb } = resolveEffectiveGlass(
+        candidateSettings,
+        input.a11y
+      );
 
-      if (metrics.worstCaseRatio >= targetRatio && metrics.apcaPass) {
+      let worstRatio = Infinity;
+      let worstBackdrop = { r: 128, g: 128, b: 128 };
+
+      for (const sample of baseSamples) {
+        const composited = blendOverBackdrop(
+          sample.rgb,
+          tintRgb,
+          effectiveOpacity
+        );
+        const ratio = getWcagContrastRatio(textRgb, composited);
+        if (ratio < worstRatio) {
+          worstRatio = ratio;
+          worstBackdrop = composited;
+        }
+      }
+
+      const apcaScore = getApcaContrast(textRgb, worstBackdrop);
+
+      if (worstRatio >= targetRatio && Math.abs(apcaScore) >= targetApca) {
         return candidateSettings;
       }
     }
   }
 
-  // Guaranteed safe fallback if backdrop is extreme
   return {
     ...input.settings,
     blur: optimalBlur,

@@ -69,6 +69,11 @@ export function App() {
         setLoadedImage(img);
       }
     };
+    img.onerror = () => {
+      if (!cancelled) {
+        setLoadedImage(null);
+      }
+    };
     img.src = activeWallpaper.src;
 
     return () => {
@@ -197,7 +202,7 @@ export function App() {
   }, [loadedImage, activeWallpaper.name, settings, a11y, metrics]);
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#000000] text-slate-100">
+    <div className="min-h-screen w-full flex flex-col bg-[#000000] text-zinc-100">
       {/* Sticky Top Navigation Bar */}
       <div className="sticky top-0 z-40">
         <TopBar
@@ -219,7 +224,7 @@ export function App() {
       {/* Interactive Liquid Glass Workbench Section */}
       <section
         id="lab"
-        className="scroll-mt-14 h-[84vh] min-h-[680px] max-h-[920px] flex flex-col lg:flex-row border-b border-white/10 overflow-hidden"
+        className="scroll-mt-14 h-[84vh] min-h-[680px] max-h-[920px] flex flex-col lg:flex-row border-b border-zinc-900 overflow-hidden"
       >
         <WorkbenchStage
           wallpapers={wallpapers}

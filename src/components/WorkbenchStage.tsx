@@ -11,7 +11,6 @@ import {
   MoveVertical,
   Music,
   ShieldAlert,
-  Wand2,
 } from 'lucide-react';
 import type {
   AccessibilityOverrides,
@@ -90,22 +89,49 @@ export function WorkbenchStage({
     originY: number;
   }>({ dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 });
 
+  const scrollCardRef = useRef<HTMLDivElement | null>(null);
+  const liveScrollRef = useRef(scrollOffset);
+
+  useEffect(() => {
+    liveScrollRef.current = scrollOffset;
+  }, [scrollOffset]);
+
   useEffect(() => {
     if (!includeScrollingText) return;
 
     let frameId = 0;
     let lastTime = performance.now();
+    let lastSyncTime = lastTime;
 
     const tick = (now: number) => {
-      const dt = now - lastTime;
+      const dt = Math.min(now - lastTime, 50);
       lastTime = now;
-      onScrollOffsetChange((scrollOffset + dt * 0.08) % 900);
+
+      const nextOffset = (liveScrollRef.current + dt * 0.09) % 900;
+      liveScrollRef.current = nextOffset;
+
+      // Direct GPU transform update (zero React re-render jitter)
+      const stageEl = stageRef.current;
+      const docEl = scrollCardRef.current;
+      if (stageEl && docEl) {
+        const stageH = stageEl.clientHeight;
+        const pct = (nextOffset / 900) * 140 - 45;
+        const yPx = (pct / 100) * stageH;
+        docEl.style.transform = `translate3d(-50%, ${yPx.toFixed(2)}px, 0)`;
+      }
+
+      // Sync contrast sampler at ~20fps so canvas blur never blocks smooth scroll
+      if (now - lastSyncTime >= 50) {
+        lastSyncTime = now;
+        onScrollOffsetChange(nextOffset);
+      }
+
       frameId = requestAnimationFrame(tick);
     };
 
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [includeScrollingText, scrollOffset, onScrollOffsetChange]);
+  }, [includeScrollingText, onScrollOffsetChange]);
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -122,13 +148,30 @@ export function WorkbenchStage({
         y: Math.max(0, Math.min(1, (cRect.top - sRect.top) / sRect.height)),
         width: Math.max(0.05, Math.min(1, cRect.width / sRect.width)),
         height: Math.max(0.05, Math.min(1, cRect.height / sRect.height)),
+        stageWidth: sRect.width,
+        stageHeight: sRect.height,
       });
     };
 
     updateRegion();
+
+    const observer = new ResizeObserver(updateRegion);
+    observer.observe(stageEl);
+    observer.observe(cardEl);
     window.addEventListener('resize', updateRegion);
-    return () => window.removeEventListener('resize', updateRegion);
-  }, [offset, settings.padding, settings.fontSize, activeComponent, onRegionChange]);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateRegion);
+    };
+  }, [
+    offset,
+    settings.padding,
+    settings.fontSize,
+    activeComponent,
+    compareSplit,
+    onRegionChange,
+  ]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -299,7 +342,7 @@ export function WorkbenchStage({
               key={tab.id}
               type="button"
               onClick={() => onSelectComponent(tab.id)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 active
                   ? 'bg-zinc-800 border-zinc-700 text-white'
                   : 'bg-zinc-900 hover:bg-zinc-800/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
@@ -315,7 +358,7 @@ export function WorkbenchStage({
       {/* Center Interactive Desktop Stage */}
       <div
         ref={stageRef}
-        className="flex-1 mx-4 mb-3 rounded-2xl border border-zinc-800 relative overflow-hidden flex items-center justify-center"
+        className="flex-1 mx-4 mb-3 rounded-md border border-zinc-900 relative overflow-hidden flex items-center justify-center"
       >
         <img
           src={activeWallpaper.src}
@@ -325,8 +368,13 @@ export function WorkbenchStage({
 
         {includeScrollingText && (
           <div
-            style={{ top: `${scrollPercent}%` }}
-            className="absolute left-1/2 -translate-x-1/2 w-[56%] max-w-xl bg-white rounded-md p-6 shadow-xl pointer-events-none space-y-3"
+            ref={scrollCardRef}
+            style={{
+              top: 0,
+              transform: `translate3d(-50%, ${((scrollPercent / 100) * (stageRef.current?.clientHeight ?? 460)).toFixed(2)}px, 0)`,
+              willChange: 'transform',
+            }}
+            className="absolute left-1/2 w-[56%] max-w-xl bg-white rounded-md p-6 shadow-xl pointer-events-none space-y-3"
           >
             <div className="h-3.5 w-2/3 bg-zinc-800 rounded" />
             <div className="h-2.5 w-full bg-zinc-300 rounded" />
@@ -444,7 +492,7 @@ export function WorkbenchStage({
                 Drag Surface
               </span>
               {!overallPass && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-100 border border-rose-400/50">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/25 text-rose-100 border border-rose-400/50">
                   <AlertTriangle className="w-3 h-3" />
                   Low Contrast
                 </span>

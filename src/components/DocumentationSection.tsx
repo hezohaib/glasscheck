@@ -2,7 +2,6 @@ import {
   CheckCircle2,
   Compass,
   Eye,
-  Layers,
   ShieldAlert,
   Sliders,
   Sparkles,
