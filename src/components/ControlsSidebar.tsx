@@ -16,6 +16,7 @@ import type {
 import { getConcentricInnerRadius } from '../utils/codeGenerator';
 
 interface ControlsSidebarProps {
+  themeMode: 'dark' | 'light';
   settings: GlassSettings;
   a11y: AccessibilityOverrides;
   onChangeSettings: (patch: Partial<GlassSettings>) => void;
@@ -34,11 +35,13 @@ const FONT_WEIGHTS: Array<{ label: string; value: FontWeightOption }> = [
 const HEX_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 export function ControlsSidebar({
+  themeMode,
   settings,
   a11y,
   onChangeSettings,
   onChangeA11y,
 }: ControlsSidebarProps) {
+  const isLight = themeMode === 'light';
   const [tintDraft, setTintDraft] = useState(settings.tintColor);
   const [textDraft, setTextDraft] = useState(settings.textColor);
 
@@ -69,13 +72,27 @@ export function ControlsSidebar({
   };
 
   return (
-    <aside className="w-full lg:w-[340px] border-t lg:border-t-0 lg:border-l border-zinc-900 bg-[#000000] flex flex-col shrink-0 overflow-y-auto">
+    <aside
+      className={`w-full lg:w-[340px] border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 overflow-y-auto transition-colors ${
+        isLight
+          ? 'border-zinc-200 bg-white text-zinc-900'
+          : 'border-zinc-900 bg-[#000000] text-zinc-100'
+      }`}
+    >
       <div className="p-4 space-y-6">
         {/* Section 1: macOS System Accessibility Simulation */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5 text-zinc-300" />
+            <h2
+              className={`text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
+                isLight ? 'text-zinc-500' : 'text-zinc-400'
+              }`}
+            >
+              <Eye
+                className={`w-3.5 h-3.5 ${
+                  isLight ? 'text-zinc-600' : 'text-zinc-300'
+                }`}
+              />
               macOS Accessibility
             </h2>
 
@@ -89,16 +106,20 @@ export function ControlsSidebar({
                   textColor: nextScheme === 'light' ? '#000000' : '#fafafa',
                 });
               }}
-              className="px-2.5 py-1 rounded-md bg-[#0a0a0a] hover:bg-[#141414] border border-zinc-900 text-[11px] font-medium text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className={`px-2.5 py-1 rounded-md border text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isLight
+                  ? 'bg-zinc-100 hover:bg-zinc-200 border-zinc-300 text-zinc-800'
+                  : 'bg-[#0a0a0a] hover:bg-[#141414] border-zinc-900 text-zinc-200'
+              }`}
             >
               {a11y.colorScheme === 'dark' ? (
                 <>
-                  <Moon className="w-3 h-3 text-zinc-300" />
+                  <Moon className="w-3 h-3" />
                   <span>Dark Mode</span>
                 </>
               ) : (
                 <>
-                  <Sun className="w-3 h-3 text-zinc-300" />
+                  <Sun className="w-3 h-3" />
                   <span>Light Mode</span>
                 </>
               )}
@@ -107,6 +128,7 @@ export function ControlsSidebar({
 
           <div className="space-y-2">
             <ToggleRow
+              isLight={isLight}
               label="Reduce Transparency"
               description="Simulates solid fallback backdrop"
               checked={a11y.reduceTransparency}
@@ -115,6 +137,7 @@ export function ControlsSidebar({
               }
             />
             <ToggleRow
+              isLight={isLight}
               label="Increase Contrast"
               description="Boosts tint opacity & border edge"
               checked={a11y.increaseContrast}
@@ -123,16 +146,25 @@ export function ControlsSidebar({
           </div>
         </section>
 
-        <div className="h-px bg-zinc-900" />
+        <div className={`h-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-900'}`} />
 
         {/* Section 2: Glass Optical Properties */}
         <section className="space-y-4">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <Sliders className="w-3.5 h-3.5 text-zinc-300" />
+          <h2
+            className={`text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
+              isLight ? 'text-zinc-500' : 'text-zinc-400'
+            }`}
+          >
+            <Sliders
+              className={`w-3.5 h-3.5 ${
+                isLight ? 'text-zinc-600' : 'text-zinc-300'
+              }`}
+            />
             Glass Physics
           </h2>
 
           <SliderRow
+            isLight={isLight}
             label="Backdrop Blur"
             value={settings.blur}
             min={0}
@@ -143,6 +175,7 @@ export function ControlsSidebar({
           />
 
           <SliderRow
+            isLight={isLight}
             label="Tint Opacity"
             value={Math.round(settings.tintOpacity * 100)}
             min={0}
@@ -153,6 +186,7 @@ export function ControlsSidebar({
           />
 
           <SliderRow
+            isLight={isLight}
             label="Backdrop Saturation"
             value={settings.saturation}
             min={100}
@@ -163,6 +197,7 @@ export function ControlsSidebar({
           />
 
           <SliderRow
+            isLight={isLight}
             label="Specular Edge Glow"
             value={Math.round(settings.borderOpacity * 100)}
             min={0}
@@ -175,8 +210,16 @@ export function ControlsSidebar({
           {/* Glass Tint Color */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-300 flex items-center gap-1.5">
-                <Paintbrush className="w-3.5 h-3.5 text-zinc-400" />
+              <span
+                className={`flex items-center gap-1.5 ${
+                  isLight ? 'text-zinc-700' : 'text-zinc-300'
+                }`}
+              >
+                <Paintbrush
+                  className={`w-3.5 h-3.5 ${
+                    isLight ? 'text-zinc-500' : 'text-zinc-400'
+                  }`}
+                />
                 Glass Tint
               </span>
               <input
@@ -189,7 +232,11 @@ export function ControlsSidebar({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') commitHex(tintDraft, 'tintColor');
                 }}
-                className="w-20 px-2 py-0.5 rounded-md bg-[#0a0a0a] border border-zinc-900 font-mono text-[11px] text-zinc-200 uppercase text-right focus:outline-none focus:border-zinc-700"
+                className={`w-20 px-2 py-0.5 rounded-md border font-mono text-[11px] uppercase text-right focus:outline-none ${
+                  isLight
+                    ? 'bg-zinc-100 border-zinc-300 text-zinc-900 focus:border-zinc-400'
+                    : 'bg-[#0a0a0a] border-zinc-900 text-zinc-200 focus:border-zinc-700'
+                }`}
               />
             </div>
             <div className="flex items-center gap-1.5">
@@ -200,7 +247,11 @@ export function ControlsSidebar({
                   onChangeSettings({ tintColor: e.target.value })
                 }
                 aria-label="Custom glass tint color"
-                className="w-7 h-6 rounded-md bg-[#0a0a0a] border border-zinc-900 cursor-pointer shrink-0"
+                className={`w-7 h-6 rounded-md border cursor-pointer shrink-0 ${
+                  isLight
+                    ? 'bg-zinc-100 border-zinc-300'
+                    : 'bg-[#0a0a0a] border-zinc-900'
+                }`}
               />
               {TINT_SWATCHES.map((hex) => {
                 const selected =
@@ -214,8 +265,12 @@ export function ControlsSidebar({
                     aria-label={`Set tint color ${hex}`}
                     className={`w-6 h-6 rounded-md border transition-colors cursor-pointer ${
                       selected
-                        ? 'border-zinc-100 ring-1 ring-zinc-100'
-                        : 'border-zinc-800 hover:border-zinc-600'
+                        ? isLight
+                          ? 'border-zinc-900 ring-1 ring-zinc-900'
+                          : 'border-zinc-100 ring-1 ring-zinc-100'
+                        : isLight
+                          ? 'border-zinc-300 hover:border-zinc-500'
+                          : 'border-zinc-800 hover:border-zinc-600'
                     }`}
                   />
                 );
@@ -224,19 +279,29 @@ export function ControlsSidebar({
           </div>
         </section>
 
-        <div className="h-px bg-zinc-900" />
+        <div className={`h-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-900'}`} />
 
         {/* Section 3: Foreground Typography */}
         <section className="space-y-4">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <Type className="w-3.5 h-3.5 text-zinc-300" />
+          <h2
+            className={`text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
+              isLight ? 'text-zinc-500' : 'text-zinc-400'
+            }`}
+          >
+            <Type
+              className={`w-3.5 h-3.5 ${
+                isLight ? 'text-zinc-600' : 'text-zinc-300'
+              }`}
+            />
             Foreground Text
           </h2>
 
           {/* Text Color */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-300">Text Color</span>
+              <span className={isLight ? 'text-zinc-700' : 'text-zinc-300'}>
+                Text Color
+              </span>
               <input
                 type="text"
                 value={textDraft}
@@ -247,7 +312,11 @@ export function ControlsSidebar({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') commitHex(textDraft, 'textColor');
                 }}
-                className="w-20 px-2 py-0.5 rounded-md bg-[#0a0a0a] border border-zinc-900 font-mono text-[11px] text-zinc-200 uppercase text-right focus:outline-none focus:border-zinc-700"
+                className={`w-20 px-2 py-0.5 rounded-md border font-mono text-[11px] uppercase text-right focus:outline-none ${
+                  isLight
+                    ? 'bg-zinc-100 border-zinc-300 text-zinc-900 focus:border-zinc-400'
+                    : 'bg-[#0a0a0a] border-zinc-900 text-zinc-200 focus:border-zinc-700'
+                }`}
               />
             </div>
             <div className="flex items-center gap-1.5">
@@ -258,7 +327,11 @@ export function ControlsSidebar({
                   onChangeSettings({ textColor: e.target.value })
                 }
                 aria-label="Custom text color"
-                className="w-7 h-6 rounded-md bg-[#0a0a0a] border border-zinc-900 cursor-pointer shrink-0"
+                className={`w-7 h-6 rounded-md border cursor-pointer shrink-0 ${
+                  isLight
+                    ? 'bg-zinc-100 border-zinc-300'
+                    : 'bg-[#0a0a0a] border-zinc-900'
+                }`}
               />
               {TEXT_SWATCHES.map((hex) => {
                 const selected =
@@ -272,8 +345,12 @@ export function ControlsSidebar({
                     aria-label={`Set text color ${hex}`}
                     className={`w-6 h-6 rounded-md border transition-colors cursor-pointer ${
                       selected
-                        ? 'border-zinc-100 ring-1 ring-zinc-100'
-                        : 'border-zinc-800 hover:border-zinc-600'
+                        ? isLight
+                          ? 'border-zinc-900 ring-1 ring-zinc-900'
+                          : 'border-zinc-100 ring-1 ring-zinc-100'
+                        : isLight
+                          ? 'border-zinc-300 hover:border-zinc-500'
+                          : 'border-zinc-800 hover:border-zinc-600'
                     }`}
                   />
                 );
@@ -282,6 +359,7 @@ export function ControlsSidebar({
           </div>
 
           <SliderRow
+            isLight={isLight}
             label="Font Size"
             value={settings.fontSize}
             min={13}
@@ -293,8 +371,20 @@ export function ControlsSidebar({
 
           {/* Font Weight Segmented Control */}
           <div className="space-y-1.5">
-            <span className="text-xs text-zinc-300 block">Font Weight</span>
-            <div className="grid grid-cols-4 gap-1 bg-[#0a0a0a] p-1 rounded-md border border-zinc-900">
+            <span
+              className={`text-xs block ${
+                isLight ? 'text-zinc-700' : 'text-zinc-300'
+              }`}
+            >
+              Font Weight
+            </span>
+            <div
+              className={`grid grid-cols-4 gap-1 p-1 rounded-md border ${
+                isLight
+                  ? 'bg-zinc-100 border-zinc-200'
+                  : 'bg-[#0a0a0a] border-zinc-900'
+              }`}
+            >
               {FONT_WEIGHTS.map((fw) => {
                 const active = settings.fontWeight === fw.value;
                 return (
@@ -304,8 +394,12 @@ export function ControlsSidebar({
                     onClick={() => onChangeSettings({ fontWeight: fw.value })}
                     className={`py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#141414] text-zinc-100 border border-zinc-800'
-                        : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                        ? isLight
+                          ? 'bg-white text-zinc-900 border border-zinc-300 shadow-2xs'
+                          : 'bg-[#141414] text-zinc-100 border border-zinc-800'
+                        : isLight
+                          ? 'text-zinc-600 hover:text-zinc-950 border border-transparent'
+                          : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
                     }`}
                   >
                     {fw.label}
@@ -316,21 +410,36 @@ export function ControlsSidebar({
           </div>
         </section>
 
-        <div className="h-px bg-zinc-900" />
+        <div className={`h-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-900'}`} />
 
         {/* Section 4: Concentric Corner Radius */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-              <CornerUpLeft className="w-3.5 h-3.5 text-zinc-300" />
+            <h2
+              className={`text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
+                isLight ? 'text-zinc-500' : 'text-zinc-400'
+              }`}
+            >
+              <CornerUpLeft
+                className={`w-3.5 h-3.5 ${
+                  isLight ? 'text-zinc-600' : 'text-zinc-300'
+                }`}
+              />
               Concentric Radius
             </h2>
-            <span className="text-[11px] font-mono text-zinc-300 bg-[#0a0a0a] px-2 py-0.5 rounded-md border border-zinc-900">
+            <span
+              className={`text-[11px] font-mono px-2 py-0.5 rounded-md border ${
+                isLight
+                  ? 'text-zinc-800 bg-zinc-100 border-zinc-200'
+                  : 'text-zinc-300 bg-[#0a0a0a] border-zinc-900'
+              }`}
+            >
               Inner: {innerRadius}px
             </span>
           </div>
 
           <SliderRow
+            isLight={isLight}
             label="Outer Radius"
             value={settings.outerRadius}
             min={8}
@@ -341,6 +450,7 @@ export function ControlsSidebar({
           />
 
           <SliderRow
+            isLight={isLight}
             label="Container Padding"
             value={settings.padding}
             min={8}
@@ -356,6 +466,7 @@ export function ControlsSidebar({
 }
 
 interface SliderRowProps {
+  isLight?: boolean;
   label: string;
   value: number;
   min: number;
@@ -366,6 +477,7 @@ interface SliderRowProps {
 }
 
 function SliderRow({
+  isLight = false,
   label,
   value,
   min,
@@ -377,13 +489,19 @@ function SliderRow({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="text-zinc-300">{label}</span>
-        <span className="font-mono text-[11px] text-zinc-400">
+        <span className={isLight ? 'text-zinc-700' : 'text-zinc-300'}>
+          {label}
+        </span>
+        <span
+          className={`font-mono text-[11px] ${
+            isLight ? 'text-zinc-500' : 'text-zinc-400'
+          }`}
+        >
           {value}
           {unit}
         </span>
       </div>
-    <input
+      <input
         type="range"
         min={min}
         max={max}
@@ -402,17 +520,36 @@ function SliderRow({
 }
 
 interface ToggleRowProps {
+  isLight?: boolean;
   label: string;
   description: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
+function ToggleRow({
+  isLight = false,
+  label,
+  description,
+  checked,
+  onChange,
+}: ToggleRowProps) {
   return (
-    <div className="w-full p-2.5 rounded-md bg-[#0a0a0a] hover:bg-[#141414] border border-zinc-900 flex items-center justify-between gap-3 text-left transition-colors">
+    <div
+      className={`w-full p-2.5 rounded-md border flex items-center justify-between gap-3 text-left transition-colors ${
+        isLight
+          ? 'bg-zinc-50 hover:bg-zinc-100 border-zinc-200'
+          : 'bg-[#0a0a0a] hover:bg-[#141414] border-zinc-900'
+      }`}
+    >
       <div>
-        <div className="text-xs font-medium text-zinc-100">{label}</div>
+        <div
+          className={`text-xs font-medium ${
+            isLight ? 'text-zinc-900' : 'text-zinc-100'
+          }`}
+        >
+          {label}
+        </div>
         <div className="text-[11px] text-zinc-500">{description}</div>
       </div>
       <label className="gc-switch scale-75 origin-right">

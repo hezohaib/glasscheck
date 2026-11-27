@@ -28,6 +28,7 @@ import {
 import { GlassMockupContent } from './GlassMockupContent';
 
 interface WorkbenchStageProps {
+  themeMode: 'dark' | 'light';
   wallpapers: WallpaperOption[];
   activeWallpaper: WallpaperOption;
   onSelectWallpaper: (wp: WallpaperOption) => void;
@@ -58,6 +59,7 @@ const COMPONENT_TABS: Array<{
 ];
 
 export function WorkbenchStage({
+  themeMode,
   wallpapers,
   activeWallpaper,
   onSelectWallpaper,
@@ -230,24 +232,44 @@ export function WorkbenchStage({
     activeComponent === 'navbar' ? 'w-[94%] max-w-2xl' : 'w-[92%] max-w-md';
 
   return (
-    <main className="flex-1 flex flex-col min-w-0 bg-[#000000] relative overflow-hidden">
+    <main
+      className={`flex-1 flex flex-col min-w-0 relative overflow-hidden transition-colors ${
+        themeMode === 'light'
+          ? 'bg-zinc-100 text-zinc-900'
+          : 'bg-[#000000] text-zinc-100'
+      }`}
+    >
       {/* Top Floating Contrast Telemetry & Component Switcher HUD */}
-      <div className="px-4 pt-3 pb-2.5 flex flex-wrap items-center justify-between gap-2.5 z-20">
+      <div className="px-2.5 sm:px-4 pt-2.5 sm:pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 z-20">
         {/* Left: Live WCAG + APCA + Auto-Fix Action */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Worst-Case WCAG Badge */}
-          <div className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 flex items-center gap-2">
+          <div
+            className={`px-3 py-1.5 rounded-md border flex items-center gap-2 ${
+              themeMode === 'light'
+                ? 'bg-white border-zinc-200'
+                : 'bg-zinc-900 border-zinc-800'
+            }`}
+          >
             {metrics.wcagAA ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
             ) : (
-              <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+              <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
             )}
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <div
+                className={`text-[10px] font-semibold uppercase tracking-wider ${
+                  themeMode === 'light' ? 'text-zinc-500' : 'text-zinc-400'
+                }`}
+              >
                 Worst-Case WCAG
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-sm font-mono font-bold text-zinc-100">
+                <span
+                  className={`text-sm font-mono font-bold ${
+                    themeMode === 'light' ? 'text-zinc-900' : 'text-zinc-100'
+                  }`}
+                >
                   {metrics.worstCaseRatio.toFixed(2)}:1
                 </span>
                 <span
@@ -266,13 +288,27 @@ export function WorkbenchStage({
           </div>
 
           {/* APCA Perceptual Score Badge */}
-          <div className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 flex items-center gap-2">
+          <div
+            className={`px-3 py-1.5 rounded-md border flex items-center gap-2 ${
+              themeMode === 'light'
+                ? 'bg-white border-zinc-200'
+                : 'bg-zinc-900 border-zinc-800'
+            }`}
+          >
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <div
+                className={`text-[10px] font-semibold uppercase tracking-wider ${
+                  themeMode === 'light' ? 'text-zinc-500' : 'text-zinc-400'
+                }`}
+              >
                 APCA Score
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-sm font-mono font-bold text-zinc-100">
+                <span
+                  className={`text-sm font-mono font-bold ${
+                    themeMode === 'light' ? 'text-zinc-900' : 'text-zinc-100'
+                  }`}
+                >
                   Lc {Math.abs(metrics.apcaScore).toFixed(1)}
                 </span>
                 <span
@@ -325,7 +361,7 @@ export function WorkbenchStage({
       </div>
 
       {/* macOS UI Component Switcher Strip */}
-      <div className="px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="px-2.5 sm:px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {COMPONENT_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeComponent === tab.id;
@@ -336,8 +372,12 @@ export function WorkbenchStage({
               onClick={() => onSelectComponent(tab.id)}
               className={`px-3 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 active
-                  ? 'bg-zinc-800 border-zinc-700 text-white'
-                  : 'bg-zinc-900 hover:bg-zinc-800/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                  ? themeMode === 'light'
+                    ? 'bg-zinc-900 border-zinc-900 text-white'
+                    : 'bg-zinc-800 border-zinc-700 text-white'
+                  : themeMode === 'light'
+                    ? 'bg-white hover:bg-zinc-200/70 border-zinc-200 text-zinc-700 hover:text-zinc-950'
+                    : 'bg-zinc-900 hover:bg-zinc-800/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -350,7 +390,9 @@ export function WorkbenchStage({
       {/* Center Interactive Desktop Stage */}
       <div
         ref={stageRef}
-        className="flex-1 mx-4 mb-3 rounded-md border border-zinc-900 relative overflow-hidden flex items-center justify-center"
+        className={`flex-1 min-h-[400px] sm:min-h-[460px] mx-2.5 sm:mx-4 mb-2.5 sm:mb-3 rounded-md border relative overflow-hidden flex items-center justify-center ${
+          themeMode === 'light' ? 'border-zinc-200' : 'border-zinc-900'
+        }`}
       >
         <img
           src={activeWallpaper.src}
@@ -502,7 +544,7 @@ export function WorkbenchStage({
       </div>
 
       {/* Bottom Wallpaper Switcher & Custom Image Upload Bar */}
-      <div className="px-4 pb-3 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-2.5 sm:px-4 pb-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {wallpapers.map((wp) => {
             const active = wp.id === activeWallpaper.id;
@@ -513,8 +555,12 @@ export function WorkbenchStage({
                 onClick={() => onSelectWallpaper(wp)}
                 className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-zinc-800 border-zinc-700 text-white'
-                    : 'bg-zinc-900 hover:bg-zinc-800/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                    ? themeMode === 'light'
+                      ? 'bg-zinc-900 border-zinc-900 text-white'
+                      : 'bg-zinc-800 border-zinc-700 text-white'
+                    : themeMode === 'light'
+                      ? 'bg-white hover:bg-zinc-200/70 border-zinc-200 text-zinc-700 hover:text-zinc-950'
+                      : 'bg-zinc-900 hover:bg-zinc-800/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 <img

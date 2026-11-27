@@ -169,3 +169,66 @@
 .gc-pp-slider:active::-moz-range-thumb {
   transform: scale(1.08);
 }
+
+/* Complete Light Mode Theme Sync */
+[data-theme="light"] section,
+[data-theme="light"] footer {
+  background-color: #f4f4f5 !important;
+  color: #18181b !important;
+  border-color: #e4e4e7 !important;
+}
+
+[data-theme="light"] [class*="bg-[#00"],
+[data-theme="light"] [class*="bg-black"] {
+  background-color: #f4f4f5 !important;
+}
+
+[data-theme="light"] [class*="bg-[#0"],
+[data-theme="light"] [class*="bg-[#1"],
+[data-theme="light"] [class*="bg-zinc-9"],
+[data-theme="light"] [class*="bg-zinc-8"],
+[data-theme="light"] [class*="bg-neutral-9"],
+[data-theme="light"] [class*="bg-neutral-8"],
+[data-theme="light"] [class*="bg-gray-9"],
+[data-theme="light"] [class*="bg-slate-9"] {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+}
+
+[data-theme="light"] [class*="text-white"],
+[data-theme="light"] [class*="text-zinc-100"],
+[data-theme="light"] [class*="text-zinc-200"],
+[data-theme="light"] [class*="text-neutral-100"],
+[data-theme="light"] [class*="text-neutral-200"] {
+  color: #18181b !important;
+}
+
+[data-theme="light"] [class*="text-zinc-300"],
+[data-theme="light"] [class*="text-zinc-400"],
+[data-theme="light"] [class*="text-neutral-300"],
+[data-theme="light"] [class*="text-neutral-400"] {
+  color: #52525b !important;
+}
+
+[data-theme="light"] [class*="border-zinc-"],
+[data-theme="light"] [class*="border-neutral-"],
+[data-theme="light"] [class*="border-white/"] {
+  border-color: #e4e4e7 !important;
+}
+
+/* Fix Uiverse Button Hover in Light Mode */
+[data-theme="light"] .uiverse-btn {
+  background: #ffffff !important;
+  color: #18181b !important;
+  border: 1px solid #d4d4d8 !important;
+}
+
+[data-theme="light"] .uiverse-btn-content {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+[data-theme="light"] .uiverse-btn:hover {
+  color: #ffffff !important;
+  border-color: transparent !important;
+}

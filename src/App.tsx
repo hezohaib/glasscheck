@@ -59,6 +59,7 @@ export function App() {
   });
 
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
   const [showGuidePage, setShowGuidePage] = useState(false);
 
   // Decode active wallpaper into an HTMLImageElement for instant Canvas sampling
@@ -203,17 +204,58 @@ export function App() {
     });
   }, [loadedImage, activeWallpaper.name, settings, a11y, metrics]);
 
-  if (showGuidePage) {
-    return <GuidePage onBackToWorkbench={() => setShowGuidePage(false)} />;
+ if (showGuidePage) {
+    return (
+      <div
+      data-theme={themeMode}
+        className={`min-h-screen w-full flex flex-col transition-colors ${
+          themeMode === 'light'
+            ? 'bg-zinc-100 text-zinc-900'
+            : 'bg-[#000000] text-zinc-100'
+        }`}
+      >
+        <TopBar
+          presets={GLASS_PRESETS}
+          activePresetId={activePresetId}
+          themeMode={themeMode}
+          onToggleTheme={() =>
+            setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
+          }
+          onSelectPreset={handleSelectPreset}
+          onOpenComponentsModal={() => scrollToSection('components')}
+          onOpenGuide={() => setShowGuidePage(true)}
+          onOpenCodeModal={() => setIsCodeModalOpen(true)}
+          onDownloadAuditCard={handleDownloadAuditCard}
+        />
+        <GuidePage
+          themeMode={themeMode}
+          onToggleTheme={() =>
+            setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
+          }
+          onBackToWorkbench={() => setShowGuidePage(false)}
+        />
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#000000] text-zinc-100">
+    <div
+    data-theme={themeMode}
+      className={`min-h-screen w-full flex flex-col transition-colors ${
+        themeMode === 'light'
+          ? 'bg-zinc-100 text-zinc-900'
+          : 'bg-[#000000] text-zinc-100'
+      }`}
+    >
       {/* Sticky Top Navigation Bar */}
       <div className="sticky top-0 z-40">
         <TopBar
           presets={GLASS_PRESETS}
           activePresetId={activePresetId}
+          themeMode={themeMode}
+          onToggleTheme={() =>
+            setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
+          }
           onSelectPreset={handleSelectPreset}
           onOpenComponentsModal={() => scrollToSection('components')}
           onOpenGuide={() => setShowGuidePage(true)}
@@ -234,6 +276,7 @@ export function App() {
         className="scroll-mt-14 h-auto lg:h-[84vh] lg:min-h-[680px] lg:max-h-[920px] flex flex-col lg:flex-row border-b border-zinc-900 overflow-visible lg:overflow-hidden"
       >
         <WorkbenchStage
+        themeMode={themeMode}
           wallpapers={wallpapers}
           activeWallpaper={activeWallpaper}
           onSelectWallpaper={setActiveWallpaper}
@@ -253,6 +296,7 @@ export function App() {
         />
 
         <ControlsSidebar
+        themeMode={themeMode}
           settings={settings}
           a11y={a11y}
           onChangeSettings={handleChangeSettings}
@@ -275,6 +319,7 @@ export function App() {
         onJumpToLab={() => scrollToSection('lab')}
         onJumpToDocs={() => scrollToSection('components')}
         onOpenCodeModal={() => setIsCodeModalOpen(true)}
+        
       />
 
       <CodeExportModal

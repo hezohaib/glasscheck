@@ -1,28 +1,56 @@
-import { ArrowLeft, CheckCircle2, Layers, Sliders, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Layers, Moon, Sliders, Sparkles, Sun } from 'lucide-react';
 
 interface GuidePageProps {
+  themeMode: 'dark' | 'light';
+  onToggleTheme: () => void;
   onBackToWorkbench: () => void;
 }
 
-export function GuidePage({ onBackToWorkbench }: GuidePageProps) {
+export function GuidePage({
+  themeMode,
+  onToggleTheme,
+  onBackToWorkbench,
+}: GuidePageProps) {
   return (
-    <div className="min-h-screen bg-[#000000] text-zinc-100">
+    <div
+      className={`min-h-screen transition-colors ${
+        themeMode === 'light'
+          ? 'bg-zinc-100 text-zinc-900'
+          : 'bg-[#000000] text-zinc-100'
+      }`}
+    >
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-900 pb-6">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 border-b pb-6 ${
+            themeMode === 'light' ? 'border-zinc-200' : 'border-zinc-900'
+          }`}
+        >
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <div
+              className={`text-[11px] font-semibold uppercase tracking-wider ${
+                themeMode === 'light' ? 'text-zinc-500' : 'text-zinc-400'
+              }`}
+            >
               GlassCheck Documentation
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+            <h1
+              className={`text-2xl sm:text-3xl font-semibold tracking-tight ${
+                themeMode === 'light' ? 'text-zinc-950' : 'text-white'
+              }`}
+            >
               How to Use GlassCheck
             </h1>
-            <p className="text-sm text-zinc-400 max-w-2xl">
+            <p
+              className={`text-sm max-w-2xl ${
+                themeMode === 'light' ? 'text-zinc-600' : 'text-zinc-400'
+              }`}
+            >
               A practical guide to testing live contrast over translucent surfaces, inspecting macOS accessibility states, and exporting production code and audit cards.
             </p>
           </div>
 
-          <button
+        <button
             type="button"
             onClick={onBackToWorkbench}
             className="uiverse-btn h-9 px-4 text-xs font-semibold"
@@ -32,6 +60,7 @@ export function GuidePage({ onBackToWorkbench }: GuidePageProps) {
               <span>Back to Workbench</span>
             </span>
           </button>
+
         </div>
 
         {/* Step-by-Step Workflow */}
