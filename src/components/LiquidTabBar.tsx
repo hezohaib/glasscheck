@@ -315,8 +315,8 @@ export function LiquidTabBar<T extends string | number>({
             aria-label={item.label}
             aria-pressed={active}
             onClick={() => onChange(item.id)}
-            className={`relative z-10 flex h-7 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 text-xs font-medium transition-colors sm:px-2 ${
-              active ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-zinc-200'
+            className={`relative z-10 flex h-7 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 text-xs font-medium sm:px-2 ${
+              active ? 'text-[#0A84FF]' : 'text-white'
             }`}
           >
             {item.icon}

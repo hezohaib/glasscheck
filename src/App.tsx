@@ -20,6 +20,8 @@ import {
   type SampleRegion,
 } from './utils/pixelSampler';
 
+type PresetId = GlassPreset['id'];
+
 /**
  * Canvas-free telemetry for the server render and the first client render.
  * The sampler needs a decoded image, which only exists after the wallpaper
@@ -46,7 +48,7 @@ export function App() {
   const [baselineSettings, setBaselineSettings] = useState<GlassSettings>(
     GLASS_PRESETS[0].settings
   );
-  const [activePresetId, setActivePresetId] = useState<string | null>(
+  const [activePresetId, setActivePresetId] = useState<PresetId | null>(
     GLASS_PRESETS[0].id
   );
   const [activeComponent, setActiveComponent] =
@@ -65,6 +67,9 @@ export function App() {
   );
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const customBlobUrlRef = useRef<string | null>(null);
+  // GlassSettings contains only preset-controlled fields; Accessibility lives
+  // in separate state and is deliberately never captured in this snapshot.
+  const customSnapshotRef = useRef<GlassSettings | null>(null);
 
   const [includeScrollingText, setIncludeScrollingText] = useState(false);
   const [scrollOffset, setScrollOffset] = useState(120);
@@ -207,17 +212,39 @@ export function App() {
   const handleChangeSettings = useCallback((patch: Partial<GlassSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     setActivePresetId(null);
+    customSnapshotRef.current = null;
   }, []);
 
-  const handleSelectPreset = useCallback((preset: GlassPreset) => {
-    setSettings(preset.settings);
-    setBaselineSettings(preset.settings);
-    setActivePresetId(preset.id);
-    setA11y((prev) => ({
-      ...prev,
-      colorScheme: preset.id === 'solar-light' ? 'light' : 'dark',
-    }));
-  }, []);
+  const handleSelectPreset = useCallback(
+    (preset: GlassPreset | null) => {
+      if (!preset) {
+        // Toggling OFF restores the user's pre-preset work when it exists.
+        // With no snapshot, keep the current settings exactly as they are.
+        setActivePresetId(null);
+        const snapshot = customSnapshotRef.current;
+        if (snapshot) {
+          setSettings({ ...snapshot });
+          customSnapshotRef.current = null;
+        }
+        return;
+      }
+
+      // Custom -> preset: save once. Preset -> preset keeps the original
+      // snapshot so several presets can be previewed without losing custom work.
+      if (activePresetId === null) {
+        customSnapshotRef.current = { ...settings };
+      }
+
+      setSettings(preset.settings);
+      setBaselineSettings(preset.settings);
+      setActivePresetId(preset.id);
+      setA11y((prev) => ({
+        ...prev,
+        colorScheme: preset.id === 'solar-light' ? 'light' : 'dark',
+      }));
+    },
+    [activePresetId, settings]
+  );
 
   const handleChangeA11y = useCallback(
     (patch: Partial<AccessibilityOverrides>) => {
@@ -262,6 +289,7 @@ export function App() {
     });
     setSettings(fixed);
     setActivePresetId(null);
+    customSnapshotRef.current = null;
   }, [
     settings,
     loadedImage,
@@ -286,7 +314,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#09090B] text-zinc-100 lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-dvh w-full flex-col bg-[#09090B] text-zinc-100 lg:h-dvh lg:overflow-clip">
       <TopBar
         activeComponent={activeComponent}
         onSelectComponent={setActiveComponent}

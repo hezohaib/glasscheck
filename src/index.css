@@ -1,9 +1,11 @@
 @import "tailwindcss";
+@import "@codedgar/puppertino/colors";
+@import "@codedgar/puppertino/dark-mode";
+@import "@codedgar/puppertino/materials";
+@import "@codedgar/puppertino/forms";
+@import "@codedgar/puppertino/sliders";
+@import "@codedgar/puppertino/buttons";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
 
 @layer base {
   html {
@@ -29,9 +31,72 @@
     body.gc-studio,
     body.gc-studio #root {
       height: 100%;
-      overflow: hidden;
+      overflow: clip;
     }
   }
+}
+
+/* TopBar-only Puppertino Liquid Glass actions. The button sheet is unlayered,
+   so these compact tokens are unlayered and scoped to just these two pills —
+   LiquidTabBar, icon buttons, swatches, sliders and modals stay untouched. */
+.gc-glass-action {
+  --p-button-height: 28px;
+  --p-button-padding-x: 11px;
+  --p-button-font-size: 12px;
+  --p-button-font-weight: 590;
+  --p-button-icon-size: 12px;
+  --p-button-glass-accent: var(--p-control-accent, #0091ff);
+}
+
+/* Puppertino presses .p-button-glass only through its ::before press overlay
+   (--p-button-overlay-pressed: 0.1, white + plus-lighter in dark mode), its
+   :active custom-property swaps, and the :focus-visible box-shadow ring. The
+   Auto-Fix / Fix buttons become disabled synchronously inside onClick, and
+   Chromium can leave :active / :hover latched once pointer-events is none.
+   Re-assert the resting glass recipe on :disabled with a full class chain so
+   it outranks every Puppertino state rule, pseudo-elements included. */
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:active,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:hover,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:focus,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:focus-visible {
+  --p-button-overlay-hover: 0;
+  --p-button-overlay-pressed: 0;
+  --p-button-tint-state: 0%;
+  --p-button-gray-bg: var(--p-button-gray-fill-disabled);
+  background:
+    linear-gradient(var(--p-button-glass-shade), transparent 85%),
+    var(--p-glass-tint);
+  color: var(--p-button-glass-label-disabled);
+  box-shadow: var(--p-glass-edge), var(--p-shadow-glass-control);
+  -webkit-backdrop-filter: saturate(var(--p-glass-saturate, 160%)) blur(4px);
+  backdrop-filter: saturate(var(--p-glass-saturate, 160%)) blur(4px);
+  transform: none;
+  scale: none;
+  filter: none;
+  outline: none;
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Kill the stuck press/hover overlay even while Chromium still reports
+   :active or :hover on the now-disabled button. */
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled::before,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:active::before,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:hover::before,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:focus::before,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:focus-visible::before {
+  background: transparent;
+  opacity: 0;
+  mix-blend-mode: normal;
+  transition: none;
+}
+
+/* ::after is the 44px hit area; keep its resting placement. */
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled::after,
+.p-button.gc-glass-action:is(.p-button-glass, .p-button-glass-prominent):disabled:active::after {
+  transform: translateY(-50%);
 }
 
 /* Neutral studio toggle, preserving the original input/span contract. */
@@ -103,81 +168,41 @@
   border-radius: inherit;
 }
 
-/* Neutral studio range slider; --slider-pct is set inline by SliderRow. */
+/* Puppertino paints the authentic track/thumb; preserve studio touch behavior. */
 .gc-pp-slider-row,
-.gc-pp-slider {
+.gc-pp-slider-row .p-slider {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
-.gc-pp-slider {
-  -webkit-appearance: none;
-  appearance: none;
+/* Puppertino's unlayered width beats Tailwind's layered w-full. */
+.gc-pp-slider-row .p-slider {
   width: 100%;
-  height: 4px;
-  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Keep the native switch checkbox inside its own track. Puppertino's
+   absolute input otherwise resolves against the locked studio body, and
+   focusing it scrolls the whole viewport out of place. */
+.gc-a11y-switch {
+  position: relative;
+}
+
+.gc-a11y-switch > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  border: 0;
-  border-radius: 9999px;
-  outline: none;
-  cursor: pointer;
-  background: linear-gradient(
-    to right,
-    #e4e4e7 0%,
-    #e4e4e7 var(--slider-pct, 50%),
-    rgba(255, 255, 255, 0.1) var(--slider-pct, 50%),
-    rgba(255, 255, 255, 0.1) 100%
-  );
-  transition: none;
 }
 
-.gc-pp-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  border-radius: 9999px;
-  background: #fafafa;
-  cursor: pointer;
-  transition: none;
-}
-
-.gc-pp-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  border-radius: 9999px;
-  background: #fafafa;
-  cursor: pointer;
-  transition: none;
-}
-
-.gc-pp-slider::-moz-range-track {
-  height: 4px;
-  border: 0;
-  background: transparent;
-}
-
-/* Touch devices get a full-height hit target without thickening the track. */
 @media (pointer: coarse) {
-  .gc-pp-slider {
-    height: 36px;
-    background-color: transparent;
-    background-size: 100% 4px;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
-
-  .gc-pp-slider::-webkit-slider-thumb {
-    width: 18px;
-    height: 18px;
-  }
-
-  .gc-pp-slider::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
+  .gc-pp-slider-row .p-slider {
+    --p-slider-thumb-w: 18px;
+    --p-slider-thumb-h: 18px;
   }
 }

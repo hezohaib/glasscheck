@@ -164,17 +164,19 @@ export function TopBar({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onAutoFix}
-            className={`hidden h-8 shrink-0 items-center rounded-md border px-2.5 text-[11px] font-semibold transition-colors lg:inline-flex ${
-              overallPass
-                ? 'border-white/[0.08] bg-[#18181B] text-zinc-200 hover:bg-[#202024]'
-                : 'border-zinc-100 bg-zinc-100 text-zinc-950 hover:bg-white'
-            }`}
-          >
-            Auto-Fix
-          </button>
+          <div className="hidden shrink-0 lg:block">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onAutoFix();
+              }}
+              disabled={overallPass}
+              className="p-button p-button-glass p-dark-mode gc-glass-action"
+            >
+              Auto-Fix
+            </button>
+          </div>
         </div>
       </div>
 
@@ -199,7 +201,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenExport}
-          className="ml-0.5 h-8 shrink-0 rounded-md border border-zinc-100 bg-zinc-100 px-3 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-white"
+          className="p-button p-button-glass-prominent p-dark-mode gc-glass-action ml-0.5 shrink-0"
         >
           Export
         </button>

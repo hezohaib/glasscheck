@@ -261,14 +261,14 @@ export function WorkbenchStage({
 
           <button
             type="button"
-            onClick={onAutoFix}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onAutoFix();
+            }}
+            disabled={overallPass}
             title="Auto-Fix Contrast"
             aria-label="Auto-Fix Contrast"
-            className={`h-8 shrink-0 rounded-md border px-2 text-[11px] font-semibold transition-colors ${
-              overallPass
-                ? 'border-white/[0.08] bg-[#18181B] text-zinc-200'
-                : 'border-zinc-100 bg-zinc-100 text-zinc-950'
-            }`}
+            className="p-button p-button-glass p-dark-mode gc-glass-action shrink-0"
           >
             Fix
           </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, Moon, Sun } from 'lucide-react';
 import type {
   AccessibilityOverrides,
@@ -8,10 +8,17 @@ import type {
 } from '../types/glass';
 import { getConcentricInnerRadius } from '../utils/codeGenerator';
 
+type PresetId = GlassPreset['id'];
+
+type PuppertinoWindow = Window & {
+  PuppertinoSliders?: { syncAll: () => void };
+  PuppertinoLiquidGlass?: { enhance: (root?: ParentNode | null) => void };
+};
+
 interface ControlsSidebarProps {
   presets: GlassPreset[];
-  activePresetId: string | null;
-  onSelectPreset: (preset: GlassPreset) => void;
+  activePresetId: PresetId | null;
+  onSelectPreset: (preset: GlassPreset | null) => void;
   settings: GlassSettings;
   a11y: AccessibilityOverrides;
   onChangeSettings: (patch: Partial<GlassSettings>) => void;
@@ -35,7 +42,7 @@ const PRESET_LABELS: Record<string, string> = {
 };
 
 const TINT_SWATCHES = ['#000000', '#121214', '#18181b', '#f4f4f5', '#ffffff'];
-const TEXT_SWATCHES = ['#ffffff', '#fafafa', '#18181b', '#000000'];
+const TEXT_SWATCHES = ['#ffffff', '#fafafa', '#a1a1aa', '#18181b', '#000000'];
 const FONT_WEIGHTS: Array<{ label: string; value: FontWeightOption }> = [
   { label: 'Regular', value: 400 },
   { label: 'Medium', value: 500 },
@@ -56,6 +63,7 @@ export function ControlsSidebar({
   onCommitSampling,
 }: ControlsSidebarProps) {
   const [mobileTab, setMobileTab] = useState<MobileTab>('physics');
+  const sidebarRef = useRef<HTMLElement | null>(null);
   const [tintDraft, setTintDraft] = useState({
     value: settings.tintColor,
     source: settings.tintColor,
@@ -73,6 +81,35 @@ export function ControlsSidebar({
     textDraft.source === settings.textColor
       ? textDraft.value
       : settings.textColor;
+
+  useEffect(() => {
+    let disposed = false;
+
+    const loadPuppertino = async () => {
+      const puppertinoWindow = window as PuppertinoWindow;
+
+      if (!puppertinoWindow.PuppertinoSliders) {
+        await import('@codedgar/puppertino/js/sliders.js');
+      }
+      if (!puppertinoWindow.PuppertinoLiquidGlass) {
+        await import('@codedgar/puppertino/js/liquid_glass.js');
+      }
+      if (disposed) return;
+
+      // Slider lenses use delegated pointer listeners, so sliders revealed
+      // later (e.g. the mobile Physics tab) work without extra setup. Re-sync
+      // fills and re-scan any controls added after the scripts first loaded.
+      puppertinoWindow.PuppertinoSliders?.syncAll();
+      puppertinoWindow.PuppertinoLiquidGlass?.enhance(
+        sidebarRef.current ?? document
+      );
+    };
+
+    void loadPuppertino().catch(() => {});
+    return () => {
+      disposed = true;
+    };
+  }, [mobileTab]);
 
   const innerRadius = getConcentricInnerRadius(
     settings.outerRadius,
@@ -96,58 +133,35 @@ export function ControlsSidebar({
     mobileTab === tab ? 'block' : 'hidden lg:block';
 
   return (
-    <aside className="w-full shrink-0 overflow-y-auto border-t border-white/[0.08] bg-[#111113] text-zinc-100 lg:w-[320px] lg:border-t-0 lg:border-l">
+    <aside
+      ref={sidebarRef}
+      className="p-dark-mode w-full shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-none border-t border-white/[0.08] bg-[#111113] text-zinc-100 lg:w-[320px] lg:border-t-0 lg:border-l"
+    >
       {/* Mobile-only inspector tabs */}
-      <div className="sticky top-[93px] z-20 flex gap-1 border-b border-white/[0.08] bg-[#111113] p-2 lg:hidden">
-        {MOBILE_TABS.map((tab) => {
-          const active = mobileTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setMobileTab(tab.id)}
-              className={`h-8 flex-1 rounded-md border text-[11px] font-semibold transition-colors ${
-                active
-                  ? 'border-white/[0.14] bg-[#202024] text-white'
-                  : 'border-white/[0.08] bg-[#18181B] text-zinc-400'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      <div className="border-b border-white/[0.08] bg-[#111113] px-4 py-2.5 lg:hidden">
+        <MobileTabSegmented value={mobileTab} onChange={setMobileTab} />
       </div>
 
-      <div className="space-y-0 px-4 pt-5 pb-10 lg:p-4">
+      <div className="space-y-0 px-4 pt-3.5 pb-6 lg:p-4">
         {/* Presets */}
         <div className={visibility('presets')}>
           <section className="space-y-3 lg:space-y-0">
             <SectionLabel className="lg:mb-3.5">Presets</SectionLabel>
-            <div className="grid grid-cols-2 gap-1.5">
-              {presets.map((preset) => {
-                const active = preset.id === activePresetId;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    title={preset.name}
-                    aria-pressed={active}
-                    onClick={() => onSelectPreset(preset)}
-                    className={`min-w-0 rounded-md border px-2 py-2 text-left transition-colors ${
-                      active
-                        ? 'border-white/[0.18] bg-[#202024] text-white'
-                        : 'border-white/[0.08] bg-[#18181B] text-zinc-300 hover:bg-[#1D1D20] hover:text-white'
-                    }`}
-                  >
-                    <span className="block truncate text-[11px] font-semibold">
-                      {PRESET_LABELS[preset.id] ?? preset.name}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[10px] text-zinc-500">
-                      {preset.badge}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="overflow-hidden rounded-2xl bg-[#1C1C1E] ring-1 ring-white/[0.05]">
+              {presets.map((preset, index) => (
+                <Fragment key={preset.id}>
+                  <ToggleRow
+                    compact
+                    label={PRESET_LABELS[preset.id] ?? preset.name}
+                    description={preset.badge}
+                    checked={preset.id === activePresetId}
+                    onChange={(next) => onSelectPreset(next ? preset : null)}
+                  />
+                  {index < presets.length - 1 && (
+                    <div className="mx-3.5 h-px bg-white/[0.08]" />
+                  )}
+                </Fragment>
+              ))}
             </div>
           </section>
           <Divider className="mt-5 mb-4 lg:hidden" />
@@ -204,55 +218,15 @@ export function ControlsSidebar({
               onCommit={onCommitSampling}
             />
 
-            {/* Glass Tint Color */}
-            <div className="space-y-2 pt-4 lg:pt-1 lg:pb-5">
-              <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-zinc-300">Glass Tint</span>
-                <input
-                  type="text"
-                  value={tintInputValue}
-                  maxLength={7}
-                  aria-label="Glass tint hex value"
-                  onChange={(e) =>
-                    setTintDraft({ value: e.target.value, source: settings.tintColor })
-                  }
-                  onBlur={() => commitHex(tintInputValue, 'tintColor')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') commitHex(tintInputValue, 'tintColor');
-                  }}
-                  className="w-20 rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
-                />
-              </div>
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="color"
-                  value={settings.tintColor}
-                  onChange={(e) =>
-                    onChangeSettings({ tintColor: e.target.value })
-                  }
-                  aria-label="Custom glass tint color"
-                  className="gc-color-swatch h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/15 bg-[#18181B]"
-                />
-                {TINT_SWATCHES.map((hex) => {
-                  const selected =
-                    settings.tintColor.toLowerCase() === hex.toLowerCase();
-                  return (
-                    <button
-                      key={hex}
-                      type="button"
-                      onClick={() => onChangeSettings({ tintColor: hex })}
-                      style={{ backgroundColor: hex }}
-                      aria-label={`Set tint color ${hex}`}
-                      className={`gc-color-swatch h-8 w-8 shrink-0 rounded-lg border p-0 transition-colors ${
-                        selected
-                          ? 'border-white ring-1 ring-white'
-                          : 'border-white/15 hover:border-white/30'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
+            <GlassTintWell
+              value={settings.tintColor}
+              inputValue={tintInputValue}
+              onInputChange={(value) =>
+                setTintDraft({ value, source: settings.tintColor })
+              }
+              onCommit={() => commitHex(tintInputValue, 'tintColor')}
+              onChangeColor={(hex) => onChangeSettings({ tintColor: hex })}
+            />
           </section>
 
           <Divider className="mt-5 mb-4 lg:hidden" />
@@ -269,95 +243,39 @@ export function ControlsSidebar({
 
             <div className="mt-4 space-y-5 lg:space-y-4">
               {/* Foreground Text */}
-              <section className="space-y-4 lg:space-y-3">
+              <section className="space-y-3">
                 <SectionLabel>Foreground Text</SectionLabel>
 
-                <div className="space-y-2 lg:pb-2">
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="text-zinc-300">Text Color</span>
-                    <input
-                      type="text"
-                      value={textInputValue}
-                      maxLength={7}
-                      aria-label="Text color hex value"
-                      onChange={(e) =>
-                        setTextDraft({
-                          value: e.target.value,
-                          source: settings.textColor,
-                        })
-                      }
-                      onBlur={() => commitHex(textInputValue, 'textColor')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') commitHex(textInputValue, 'textColor');
-                      }}
-                      className="w-20 rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      type="color"
-                      value={settings.textColor}
-                      onChange={(e) =>
-                        onChangeSettings({ textColor: e.target.value })
-                      }
-                      aria-label="Custom text color"
-                      className="gc-color-swatch h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/15 bg-[#18181B]"
-                    />
-                    {TEXT_SWATCHES.map((hex) => {
-                      const selected =
-                        settings.textColor.toLowerCase() === hex.toLowerCase();
-                      return (
-                        <button
-                          key={hex}
-                          type="button"
-                          onClick={() => onChangeSettings({ textColor: hex })}
-                          style={{ backgroundColor: hex }}
-                          aria-label={`Set text color ${hex}`}
-                          className={`gc-color-swatch h-8 w-8 shrink-0 rounded-lg border p-0 transition-colors ${
-                            selected
-                              ? 'border-white ring-1 ring-white'
-                              : 'border-white/15 hover:border-white/30'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
+                <div className="relative rounded-2xl bg-[#2C2C2E] p-3 ring-1 ring-white/[0.06]">
+                  <TextColorWell
+                    value={settings.textColor}
+                    inputValue={textInputValue}
+                    onInputChange={(value) =>
+                      setTextDraft({ value, source: settings.textColor })
+                    }
+                    onCommit={() => commitHex(textInputValue, 'textColor')}
+                    onChangeColor={(hex) => onChangeSettings({ textColor: hex })}
+                  />
 
-                <SliderRow
-                  label="Font Size"
-                  value={settings.fontSize}
-                  min={13}
-                  max={24}
-                  step={1}
-                  unit="px"
-                  onChange={(fontSize) => onChangeSettings({ fontSize })}
-                  onCommit={onCommitSampling}
-                />
+                  <div className="my-3 h-px bg-white/[0.08]" />
 
-                <div className="space-y-1.5">
-                  <span className="block text-xs text-zinc-300">Font Weight</span>
-                  <div className="grid grid-cols-4 gap-1 rounded-md border border-white/[0.08] bg-[#18181B] p-1">
-                    {FONT_WEIGHTS.map((fw) => {
-                      const active = settings.fontWeight === fw.value;
-                      return (
-                        <button
-                          key={fw.value}
-                          type="button"
-                          onClick={() =>
-                            onChangeSettings({ fontWeight: fw.value })
-                          }
-                          className={`rounded-md border py-1 text-[11px] font-medium transition-colors ${
-                            active
-                              ? 'border-white/[0.12] bg-[#27272A] text-white'
-                              : 'border-transparent text-zinc-400 hover:text-zinc-200'
-                          }`}
-                        >
-                          {fw.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SliderRow
+                    label="Font Size"
+                    value={settings.fontSize}
+                    min={13}
+                    max={24}
+                    step={1}
+                    unit="px"
+                    onChange={(fontSize) => onChangeSettings({ fontSize })}
+                    onCommit={onCommitSampling}
+                  />
+
+                  <div className="my-3 h-px bg-white/[0.08]" />
+
+                  <FontWeightSegmented
+                    value={settings.fontWeight}
+                    onChange={(fontWeight) => onChangeSettings({ fontWeight })}
+                  />
                 </div>
               </section>
 
@@ -433,7 +351,7 @@ export function ControlsSidebar({
               </button>
             </div>
 
-            <div className="space-y-2">
+            <div className="overflow-hidden rounded-2xl bg-[#1C1C1E] ring-1 ring-white/[0.05]">
               <ToggleRow
                 label="Reduce Transparency"
                 description="Simulates solid fallback backdrop"
@@ -442,6 +360,7 @@ export function ControlsSidebar({
                   onChangeA11y({ reduceTransparency: checked })
                 }
               />
+              <div className="mx-3.5 h-px bg-white/[0.08]" />
               <ToggleRow
                 label="Increase Contrast"
                 description="Boosts tint opacity & border edge"
@@ -476,6 +395,564 @@ function Divider({ className = '' }: { className?: string }) {
   return <div className={`h-px bg-white/[0.08] ${className}`} />;
 }
 
+interface GlassTintWellProps {
+  value: string;
+  inputValue: string;
+  onInputChange: (value: string) => void;
+  onCommit: () => void;
+  onChangeColor: (hex: string) => void;
+}
+
+function tintIsLight(hex: string) {
+  const raw = hex.replace('#', '');
+  const full = raw.length === 3
+    ? raw.split('').map((char) => char + char).join('')
+    : raw;
+  if (full.length !== 6) return false;
+  const parsed = Number.parseInt(full, 16);
+  if (Number.isNaN(parsed)) return false;
+
+  const channel = (shift: number) => {
+    const component = ((parsed >> shift) & 0xff) / 255;
+    return component <= 0.04045
+      ? component / 12.92
+      : ((component + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance =
+    0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+  return luminance > 0.42;
+}
+
+function GlassTintWell({
+  value,
+  inputValue,
+  onInputChange,
+  onCommit,
+  onChangeColor,
+}: GlassTintWellProps) {
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const slotRefs = useRef<Array<HTMLElement | null>>([]);
+  const tintColorInputRef = useRef<HTMLInputElement | null>(null);
+  const [indicatorX, setIndicatorX] = useState<number | null>(null);
+
+  const presetIndex = TINT_SWATCHES.findIndex(
+    (hex) => hex.toLowerCase() === value.toLowerCase()
+  );
+  const activeIndex = presetIndex === -1 ? TINT_SWATCHES.length : presetIndex;
+  const customActive = presetIndex === -1;
+
+  // Anchor the native picker at the card's left edge so Chromium/Brave on
+  // Linux opens it fully inside the viewport instead of clipping on the right.
+  const openTintPicker = () => {
+    const input = tintColorInputRef.current;
+    if (!input) return;
+    try {
+      if (typeof input.showPicker === 'function') {
+        input.showPicker();
+        return;
+      }
+      input.click();
+    } catch {
+      input.click();
+    }
+  };
+
+  useEffect(() => {
+    const measure = () => {
+      const grid = gridRef.current;
+      const slot = slotRefs.current[activeIndex];
+      if (!grid || !slot) return;
+      const gridRect = grid.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+      const centerX = slotRect.left - gridRect.left + slotRect.width / 2;
+      setIndicatorX(centerX - 6);
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    if (gridRef.current) observer.observe(gridRef.current);
+    slotRefs.current.forEach((slot) => {
+      if (slot) observer.observe(slot);
+    });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [activeIndex]);
+
+  return (
+    <div className="pt-4 lg:pt-1 lg:pb-5">
+      <div className="relative rounded-2xl bg-[#2C2C2E] p-3 pb-4 ring-1 ring-white/[0.06]">
+        <input
+          ref={tintColorInputRef}
+          type="color"
+          value={value}
+          onChange={(event) => onChangeColor(event.currentTarget.value)}
+          onInput={(event) => onChangeColor(event.currentTarget.value)}
+          aria-label="Custom glass tint color picker"
+          aria-hidden="true"
+          tabIndex={-1}
+          style={{
+            position: 'absolute',
+            left: 0,
+            bottom: 0,
+            width: '1px',
+            height: '1px',
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
+        />
+        <div className="mb-2.5 flex items-center justify-between gap-3 text-xs">
+          <span className="text-zinc-200">Glass Tint</span>
+          <input
+            type="text"
+            value={inputValue}
+            maxLength={7}
+            aria-label="Glass tint hex value"
+            onChange={(event) => onInputChange(event.target.value)}
+            onBlur={onCommit}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') onCommit();
+            }}
+            className="w-20 rounded-md border border-white/[0.06] bg-black/20 px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
+          />
+        </div>
+
+        <div ref={gridRef} className="relative grid grid-cols-6 gap-2 w-full">
+          {TINT_SWATCHES.map((hex, index) => {
+            const selected = presetIndex === index;
+            return (
+              <button
+                key={hex}
+                ref={(node) => {
+                  slotRefs.current[index] = node;
+                }}
+                type="button"
+                onClick={() => onChangeColor(hex)}
+                aria-label={`Set tint color ${hex}`}
+                aria-pressed={selected}
+                className={`gc-color-swatch relative z-10 aspect-square w-full min-w-0 rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+                  selected ? 'scale-[1.04]' : ''
+                }`}
+                style={{ backgroundColor: hex }}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-150 motion-reduce:transition-none ${
+                    selected ? 'scale-100' : 'scale-0'
+                  }`}
+                  style={{ backgroundColor: tintIsLight(hex) ? '#111113' : '#FFFFFF' }}
+                />
+              </button>
+            );
+          })}
+
+          <button
+            ref={(node) => {
+              slotRefs.current[TINT_SWATCHES.length] = node;
+            }}
+            type="button"
+            onClick={openTintPicker}
+            aria-label="Custom glass tint color"
+            className={`relative z-10 aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+              customActive ? 'scale-[1.04]' : ''
+            }`}
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 rounded-[8px]"
+              style={{
+                background:
+                  'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-150 motion-reduce:transition-none ${
+                customActive ? 'scale-100' : 'scale-0'
+              }`}
+              style={{ backgroundColor: value }}
+            />
+          </button>
+        </div>
+
+        <div className="relative mt-2 h-[3px] w-full" aria-hidden="true">
+          <div
+            className="absolute left-0 top-0 h-[3px] w-3 rounded-full bg-[var(--p-sys-green,#30D158)] shadow-[0_0_6px_rgba(48,209,88,0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] motion-reduce:transition-none"
+            style={{
+              opacity: indicatorX === null ? 0 : 1,
+              transform: `translateX(${indicatorX ?? 0}px)`,
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface TextColorWellProps {
+  value: string;
+  inputValue: string;
+  onInputChange: (value: string) => void;
+  onCommit: () => void;
+  onChangeColor: (hex: string) => void;
+}
+
+function TextColorWell({
+  value,
+  inputValue,
+  onInputChange,
+  onCommit,
+  onChangeColor,
+}: TextColorWellProps) {
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const slotRefs = useRef<Array<HTMLElement | null>>([]);
+  const textColorInputRef = useRef<HTMLInputElement | null>(null);
+  const [indicatorX, setIndicatorX] = useState<number | null>(null);
+
+  const presetIndex = TEXT_SWATCHES.findIndex(
+    (hex) => hex.toLowerCase() === value.toLowerCase()
+  );
+  const activeIndex = presetIndex === -1 ? TEXT_SWATCHES.length : presetIndex;
+  const customActive = presetIndex === -1;
+
+  // Keep the native picker away from the right edge of the viewport.
+  const openTextPicker = () => {
+    const input = textColorInputRef.current;
+    if (!input) return;
+    try {
+      if (typeof input.showPicker === 'function') {
+        input.showPicker();
+        return;
+      }
+      input.click();
+    } catch {
+      input.click();
+    }
+  };
+
+  useEffect(() => {
+    const measure = () => {
+      const grid = gridRef.current;
+      const slot = slotRefs.current[activeIndex];
+      if (!grid || !slot) return;
+      const gridRect = grid.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+      const centerX = slotRect.left - gridRect.left + slotRect.width / 2;
+      setIndicatorX(centerX - 6);
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    if (gridRef.current) observer.observe(gridRef.current);
+    slotRefs.current.forEach((slot) => {
+      if (slot) observer.observe(slot);
+    });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [activeIndex]);
+
+  return (
+    <div>
+      <input
+        ref={textColorInputRef}
+        type="color"
+        value={value}
+        onChange={(event) => onChangeColor(event.currentTarget.value)}
+        onInput={(event) => onChangeColor(event.currentTarget.value)}
+        aria-label="Custom text color picker"
+        aria-hidden="true"
+        tabIndex={-1}
+        style={{
+          position: 'absolute',
+          left: 0,
+          bottom: 0,
+          width: '1px',
+          height: '1px',
+          opacity: 0,
+          pointerEvents: 'none',
+        }}
+      />
+
+      <div className="mb-2.5 flex items-center justify-between gap-3 text-xs">
+        <span className="text-zinc-200">Text Color</span>
+        <input
+          type="text"
+          value={inputValue}
+          maxLength={7}
+          aria-label="Text color hex value"
+          onChange={(event) => onInputChange(event.target.value)}
+          onBlur={onCommit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') onCommit();
+          }}
+          className="w-20 rounded-md border border-white/[0.06] bg-black/20 px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
+        />
+      </div>
+
+      <div ref={gridRef} className="relative grid grid-cols-6 gap-2 w-full">
+        {TEXT_SWATCHES.map((hex, index) => {
+          const selected = presetIndex === index;
+          return (
+            <button
+              key={hex}
+              ref={(node) => {
+                slotRefs.current[index] = node;
+              }}
+              type="button"
+              onClick={() => onChangeColor(hex)}
+              aria-label={`Set text color ${hex}`}
+              aria-pressed={selected}
+              className={`gc-color-swatch relative z-10 aspect-square w-full min-w-0 rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+                selected ? 'scale-[1.04]' : ''
+              }`}
+              style={{ backgroundColor: hex }}
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-150 motion-reduce:transition-none ${
+                  selected ? 'scale-100' : 'scale-0'
+                }`}
+                style={{ backgroundColor: tintIsLight(hex) ? '#111113' : '#FFFFFF' }}
+              />
+            </button>
+          );
+        })}
+
+        <button
+          ref={(node) => {
+            slotRefs.current[TEXT_SWATCHES.length] = node;
+          }}
+          type="button"
+          onClick={openTextPicker}
+          aria-label="Custom text color"
+          className={`relative z-10 aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+            customActive ? 'scale-[1.04]' : ''
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 rounded-[8px]"
+            style={{
+              background:
+                'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-150 motion-reduce:transition-none ${
+              customActive ? 'scale-100' : 'scale-0'
+            }`}
+            style={{ backgroundColor: value }}
+          />
+        </button>
+      </div>
+
+      <div className="relative mt-2 h-[3px] w-full" aria-hidden="true">
+        <div
+          className="absolute left-0 top-0 h-[3px] w-3 rounded-full bg-[var(--p-sys-green,#30D158)] shadow-[0_0_6px_rgba(48,209,88,0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] motion-reduce:transition-none"
+          style={{
+            opacity: indicatorX === null ? 0 : 1,
+            transform: `translateX(${indicatorX ?? 0}px)`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function MobileTabSegmented({
+  value,
+  onChange,
+}: {
+  value: MobileTab;
+  onChange: (value: MobileTab) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [frame, setFrame] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const activeIndex = Math.max(
+    0,
+    MOBILE_TABS.findIndex((tab) => tab.id === value)
+  );
+
+  useEffect(() => {
+    const measure = () => {
+      const track = trackRef.current;
+      const option = optionRefs.current[activeIndex];
+      if (!track || !option) return;
+      const trackRect = track.getBoundingClientRect();
+      const optionRect = option.getBoundingClientRect();
+      setFrame({
+        x: optionRect.left - trackRect.left,
+        y: optionRect.top - trackRect.top,
+        width: optionRect.width,
+        height: optionRect.height,
+      });
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    if (trackRef.current) observer.observe(trackRef.current);
+    optionRefs.current.forEach((option) => {
+      if (option) observer.observe(option);
+    });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [activeIndex]);
+
+  return (
+    <div
+      ref={trackRef}
+      className="relative grid grid-cols-3 rounded-xl bg-black/35 p-1"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 rounded-[9px] bg-[#3A3A3C] shadow-[0_1px_3px_rgba(0,0,0,0.4)] transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1.28,0.36,1)] motion-reduce:transition-none"
+        style={{
+          width: frame?.width ?? 0,
+          height: frame?.height ?? 0,
+          opacity: frame ? 1 : 0,
+          transform: `translate(${frame?.x ?? 0}px, ${frame?.y ?? 0}px)`,
+        }}
+      />
+      {MOBILE_TABS.map((tab, index) => {
+        const active = tab.id === value;
+        return (
+          <button
+            key={tab.id}
+            ref={(node) => {
+              optionRefs.current[index] = node;
+            }}
+            type="button"
+            onClick={() => onChange(tab.id)}
+            className={`relative z-10 py-1.5 text-[11px] font-medium ${
+              active ? 'text-[#0A84FF]' : 'text-white'
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FontWeightSegmented({
+  value,
+  onChange,
+}: {
+  value: FontWeightOption;
+  onChange: (value: FontWeightOption) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [frame, setFrame] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const activeIndex = Math.max(
+    0,
+    FONT_WEIGHTS.findIndex((fw) => fw.value === value)
+  );
+
+  useEffect(() => {
+    const measure = () => {
+      const track = trackRef.current;
+      const option = optionRefs.current[activeIndex];
+      if (!track || !option) return;
+      const trackRect = track.getBoundingClientRect();
+      const optionRect = option.getBoundingClientRect();
+      setFrame({
+        x: optionRect.left - trackRect.left,
+        y: optionRect.top - trackRect.top,
+        width: optionRect.width,
+        height: optionRect.height,
+      });
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    if (trackRef.current) observer.observe(trackRef.current);
+    optionRefs.current.forEach((option) => {
+      if (option) observer.observe(option);
+    });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [activeIndex]);
+
+  return (
+    <div className="space-y-1.5">
+      <span className="block text-xs text-zinc-300">Font Weight</span>
+      <div
+        ref={trackRef}
+        className="relative grid grid-cols-4 rounded-xl bg-black/35 p-1"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 rounded-[9px] bg-[#3A3A3C] shadow-[0_1px_3px_rgba(0,0,0,0.4)] transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1.28,0.36,1)] motion-reduce:transition-none"
+          style={{
+            width: frame?.width ?? 0,
+            height: frame?.height ?? 0,
+            opacity: frame ? 1 : 0,
+            transform: `translate(${frame?.x ?? 0}px, ${frame?.y ?? 0}px)`,
+          }}
+        />
+        {FONT_WEIGHTS.map((fw, index) => (
+          <button
+            key={fw.value}
+            ref={(node) => {
+              optionRefs.current[index] = node;
+            }}
+            type="button"
+            onClick={() => onChange(fw.value)}
+            className={`relative z-10 py-1 text-[11px] font-medium ${
+              fw.value === value ? 'text-[#0A84FF]' : 'text-white'
+            }`}
+          >
+            {fw.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface SliderRowProps {
   label: string;
   value: number;
@@ -498,6 +975,7 @@ function SliderRow({
   onCommit,
 }: SliderRowProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const percent = ((value - min) / (max - min)) * 100;
 
   // Native `change` fires once on commit; React's onChange fires per input tick.
   useEffect(() => {
@@ -532,10 +1010,11 @@ function SliderRow({
         onBlur={onCommit}
         style={
           {
-            '--slider-pct': `${((value - min) / Math.max(1, max - min)) * 100}%`,
+            '--p-slider-fill': `${percent}%`,
           } as React.CSSProperties
         }
-        className="gc-pp-slider touch-none select-none w-full"
+        data-p-lens="clear"
+        className="p-sys-green p-slider w-full"
       />
     </div>
   );
@@ -546,22 +1025,43 @@ interface ToggleRowProps {
   description: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  compact?: boolean;
 }
 
-function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
+function ToggleRow({
+  label,
+  description,
+  checked,
+  onChange,
+  compact = false,
+}: ToggleRowProps) {
+  const inputId = useId();
+
   return (
-    <div className="flex w-full items-center justify-between gap-3 rounded-md border border-white/[0.08] bg-[#18181B] p-2.5 text-left transition-colors hover:bg-[#1D1D20]">
-      <div className="min-w-0">
-        <div className="text-xs font-medium text-zinc-100">{label}</div>
-        <div className="truncate text-[11px] text-zinc-500">{description}</div>
-      </div>
-      <label className="gc-switch shrink-0 origin-right scale-75">
+    <div
+      className={`flex w-full items-center justify-between gap-3 px-3.5 text-left ${compact ? 'py-2' : 'py-2.5'}`}
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('label')) return;
+        onChange(!checked);
+      }}
+    >
+      <label htmlFor={inputId} className="min-w-0 flex-1 cursor-pointer">
+        <span className="block text-[13px] font-medium text-zinc-100">
+          {label}
+        </span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-400">
+          {description}
+        </span>
+      </label>
+      <label className="gc-a11y-switch p-switch p-sys-green shrink-0" data-p-lens="clear">
         <input
+          id={inputId}
           type="checkbox"
           checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
+          onChange={(event) => onChange(event.target.checked)}
+          aria-label={label}
         />
-        <span className="gc-slider" />
+        <span />
       </label>
     </div>
   );
