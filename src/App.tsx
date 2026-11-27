@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeExportModal } from './components/CodeExportModal';
 import { ControlsSidebar } from './components/ControlsSidebar';
-import { ComponentsShowcase } from './components/ComponentsShowcase';
-import { Footer } from './components/Footer';
-import { HeroSection } from './components/HeroSection';
-import { GuidePage } from './components/GuidePage';
+import { DocsModal } from './components/DocsModal';
 import { TopBar } from './components/TopBar';
 import { WorkbenchStage } from './components/WorkbenchStage';
 import { BUILTIN_WALLPAPERS, GLASS_PRESETS } from './data/presets';
@@ -58,9 +55,9 @@ export function App() {
     height: 0.32,
   });
 
+  const [compareSplit, setCompareSplit] = useState(false);
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
-  const [showGuidePage, setShowGuidePage] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   // Decode active wallpaper into an HTMLImageElement for instant Canvas sampling
   useEffect(() => {
@@ -93,35 +90,20 @@ export function App() {
     };
   }, []);
 
-  const scrollToSection = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
-
-  const scrollToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
   const handleChangeSettings = useCallback((patch: Partial<GlassSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     setActivePresetId(null);
   }, []);
 
-  const handleSelectPreset = useCallback(
-    (preset: GlassPreset) => {
-      setSettings(preset.settings);
-      setBaselineSettings(preset.settings);
-      setActivePresetId(preset.id);
-      setA11y((prev) => ({
-        ...prev,
-        colorScheme: preset.id === 'solar-light' ? 'light' : 'dark',
-      }));
-      scrollToSection('lab');
-    },
-    [scrollToSection]
-  );
+  const handleSelectPreset = useCallback((preset: GlassPreset) => {
+    setSettings(preset.settings);
+    setBaselineSettings(preset.settings);
+    setActivePresetId(preset.id);
+    setA11y((prev) => ({
+      ...prev,
+      colorScheme: preset.id === 'solar-light' ? 'light' : 'dark',
+    }));
+  }, []);
 
   const handleChangeA11y = useCallback(
     (patch: Partial<AccessibilityOverrides>) => {
@@ -204,79 +186,27 @@ export function App() {
     });
   }, [loadedImage, activeWallpaper.name, settings, a11y, metrics]);
 
- if (showGuidePage) {
-    return (
-      <div
-      data-theme={themeMode}
-        className={`min-h-screen w-full flex flex-col transition-colors ${
-          themeMode === 'light'
-            ? 'bg-zinc-100 text-zinc-900'
-            : 'bg-[#000000] text-zinc-100'
-        }`}
-      >
-        <TopBar
-          presets={GLASS_PRESETS}
-          activePresetId={activePresetId}
-          themeMode={themeMode}
-          onToggleTheme={() =>
-            setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
-          }
-          onSelectPreset={handleSelectPreset}
-          onOpenComponentsModal={() => scrollToSection('components')}
-          onOpenGuide={() => setShowGuidePage(true)}
-          onOpenCodeModal={() => setIsCodeModalOpen(true)}
-          onDownloadAuditCard={handleDownloadAuditCard}
-        />
-        <GuidePage
-          themeMode={themeMode}
-          onToggleTheme={() =>
-            setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
-          }
-          onBackToWorkbench={() => setShowGuidePage(false)}
-        />
-      </div>
-    );
-  }
+  const toggleCompareSplit = useCallback(() => {
+    setCompareSplit((prev) => !prev);
+  }, []);
 
   return (
-    <div
-    data-theme={themeMode}
-      className={`min-h-screen w-full flex flex-col transition-colors ${
-        themeMode === 'light'
-          ? 'bg-zinc-100 text-zinc-900'
-          : 'bg-[#000000] text-zinc-100'
-      }`}
-    >
-      {/* Sticky Top Navigation Bar */}
-      <div className="sticky top-0 z-40">
-        <TopBar
-          presets={GLASS_PRESETS}
-          activePresetId={activePresetId}
-          themeMode={themeMode}
-          onToggleTheme={() =>
-            setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
-          }
-          onSelectPreset={handleSelectPreset}
-          onOpenComponentsModal={() => scrollToSection('components')}
-          onOpenGuide={() => setShowGuidePage(true)}
-          onOpenCodeModal={() => setIsCodeModalOpen(true)}
-          onDownloadAuditCard={handleDownloadAuditCard}
-        />
-      </div>
-
-      {/* Hero Section */}
-      <HeroSection
-        onJumpToLab={() => scrollToSection('lab')}
-        onJumpToDocs={() => scrollToSection('components')}
+    <div className="flex min-h-dvh w-full flex-col bg-[#09090B] text-zinc-100 lg:h-dvh lg:overflow-hidden">
+      <TopBar
+        activeComponent={activeComponent}
+        onSelectComponent={setActiveComponent}
+        metrics={metrics}
+        onAutoFix={handleAutoFix}
+        compareSplit={compareSplit}
+        onToggleCompareSplit={toggleCompareSplit}
+        includeScrollingText={includeScrollingText}
+        onToggleScrollingText={setIncludeScrollingText}
+        onOpenGuide={() => setIsGuideOpen(true)}
+        onOpenExport={() => setIsCodeModalOpen(true)}
       />
 
-      {/* Interactive Liquid Glass Workbench Section */}
-      <section
-        id="lab"
-        className="scroll-mt-14 h-auto lg:h-[84vh] lg:min-h-[680px] lg:max-h-[920px] flex flex-col lg:flex-row border-b border-zinc-900 overflow-visible lg:overflow-hidden"
-      >
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <WorkbenchStage
-        themeMode={themeMode}
           wallpapers={wallpapers}
           activeWallpaper={activeWallpaper}
           onSelectWallpaper={setActiveWallpaper}
@@ -288,6 +218,8 @@ export function App() {
           activeComponent={activeComponent}
           onSelectComponent={setActiveComponent}
           onAutoFix={handleAutoFix}
+          compareSplit={compareSplit}
+          onToggleCompareSplit={toggleCompareSplit}
           includeScrollingText={includeScrollingText}
           onToggleScrollingText={setIncludeScrollingText}
           scrollOffset={scrollOffset}
@@ -296,37 +228,24 @@ export function App() {
         />
 
         <ControlsSidebar
-        themeMode={themeMode}
+          presets={GLASS_PRESETS}
+          activePresetId={activePresetId}
+          onSelectPreset={handleSelectPreset}
           settings={settings}
           a11y={a11y}
           onChangeSettings={handleChangeSettings}
           onChangeA11y={handleChangeA11y}
         />
-      </section>
-
-      {/* Detailed On-Page Documentation Section */}
-      <ComponentsShowcase
-        onTryComponent={(comp) => {
-          setActiveComponent(comp);
-          scrollToSection('lab');
-        }}
-        onJumpToLab={() => scrollToSection('lab')}
-      />
-
-      {/* Product Footer */}
-      <Footer
-        onJumpToTop={scrollToTop}
-        onJumpToLab={() => scrollToSection('lab')}
-        onJumpToDocs={() => scrollToSection('components')}
-        onOpenCodeModal={() => setIsCodeModalOpen(true)}
-        
-      />
+      </div>
 
       <CodeExportModal
         isOpen={isCodeModalOpen}
         settings={settings}
         onClose={() => setIsCodeModalOpen(false)}
+        onDownloadAuditCard={handleDownloadAuditCard}
       />
+
+      <DocsModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
     </div>
   );
 }

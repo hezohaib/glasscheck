@@ -2,77 +2,37 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     overflow-x: hidden;
-    overflow-y: auto;
     color-scheme: dark;
   }
 
   body,
   #root {
-    min-height: 100vh;
     width: 100%;
+    min-height: 100dvh;
     margin: 0;
     padding: 0;
-    background-color: #000000;
-    color: #fafafa;
     overflow-x: hidden;
-    overflow-y: visible;
+    background-color: #09090b;
+    color: #fafafa;
+  }
+
+  @media (min-width: 1024px) {
+    html,
+    body,
+    #root {
+      height: 100%;
+      overflow: hidden;
+    }
   }
 }
-.uiverse-btn {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.25rem;
-  padding: 0 1.25rem;
-  border-radius: 1.5rem;
-  background: #3d3a4e;
-  background-size: 400%;
-  color: #fff;
-  border: none;
-  cursor: pointer;
-}
 
-.uiverse-btn:hover::before {
-  transform: scaleX(1);
-}
-
-.uiverse-btn-content {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.uiverse-btn::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  width: 100%;
-  height: inherit;
-  border-radius: inherit;
-  background: linear-gradient(
-    82.3deg,
-    rgba(150, 93, 233, 1) 10.8%,
-    rgba(99, 88, 238, 1) 94.3%
-  );
-  transition: all 0.475s;
-}
-
-/* From Uiverse.io by mrhyddenn */
+/* Neutral studio toggle, preserving the original input/span contract. */
 .gc-switch {
-  font-size: 17px;
   position: relative;
   display: inline-block;
-  width: 62px;
-  height: 35px;
+  width: 34px;
+  height: 20px;
   flex-shrink: 0;
 }
 
@@ -84,67 +44,62 @@
 
 .gc-slider {
   position: absolute;
+  inset: 0;
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: #fff;
-  transition: 0.4s;
-  border-radius: 30px;
-  border: 1px solid #ccc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  background: #27272a;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.gc-slider:before {
+.gc-slider::before {
   position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
   content: "";
-  height: 1.9em;
-  width: 1.9em;
-  border-radius: 16px;
-  left: 1.2px;
-  top: 0;
-  bottom: 0;
-  margin: auto 0;
-  background-color: white;
-  box-shadow: 0 2px 5px #999999;
-  transition: 0.4s;
+  border-radius: 9999px;
+  background: #a1a1aa;
+  transition: transform 0.16s ease, background-color 0.16s ease;
 }
 
 .gc-switch input:checked + .gc-slider {
-  background-color: #5fdd54;
-  border: 1px solid transparent;
+  border-color: #e4e4e7;
+  background: #e4e4e7;
 }
 
-.gc-switch input:checked + .gc-slider:before {
-  transform: translateX(1.5em);
+.gc-switch input:checked + .gc-slider::before {
+  transform: translateX(14px);
+  background: #18181b;
 }
 
+/* Neutral studio range slider; --slider-pct is set inline by SliderRow. */
 .gc-pp-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   height: 4px;
   border-radius: 9999px;
-  background: linear-gradient(
-    to right,
-    #ffffff 0%,
-    #ffffff var(--slider-pct, 50%),
-    rgba(255, 255, 255, 0.14) var(--slider-pct, 50%),
-    rgba(255, 255, 255, 0.14) 100%
-  );
   outline: none;
   cursor: pointer;
+  background: linear-gradient(
+    to right,
+    #e4e4e7 0%,
+    #e4e4e7 var(--slider-pct, 50%),
+    rgba(255, 255, 255, 0.1) var(--slider-pct, 50%),
+    rgba(255, 255, 255, 0.1) 100%
+  );
 }
 
 .gc-pp-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
   border-radius: 9999px;
-  background: #ffffff;
-  border: 0.5px solid rgba(0, 0, 0, 0.25);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  background: #fafafa;
   cursor: pointer;
   transition: transform 0.12s ease;
 }
@@ -155,12 +110,11 @@
 }
 
 .gc-pp-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
   border-radius: 9999px;
-  background: #ffffff;
-  border: 0.5px solid rgba(0, 0, 0, 0.25);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  background: #fafafa;
   cursor: pointer;
   transition: transform 0.12s ease;
 }
@@ -168,67 +122,4 @@
 .gc-pp-slider::-moz-range-thumb:hover,
 .gc-pp-slider:active::-moz-range-thumb {
   transform: scale(1.08);
-}
-
-/* Complete Light Mode Theme Sync */
-[data-theme="light"] section,
-[data-theme="light"] footer {
-  background-color: #f4f4f5 !important;
-  color: #18181b !important;
-  border-color: #e4e4e7 !important;
-}
-
-[data-theme="light"] [class*="bg-[#00"],
-[data-theme="light"] [class*="bg-black"] {
-  background-color: #f4f4f5 !important;
-}
-
-[data-theme="light"] [class*="bg-[#0"],
-[data-theme="light"] [class*="bg-[#1"],
-[data-theme="light"] [class*="bg-zinc-9"],
-[data-theme="light"] [class*="bg-zinc-8"],
-[data-theme="light"] [class*="bg-neutral-9"],
-[data-theme="light"] [class*="bg-neutral-8"],
-[data-theme="light"] [class*="bg-gray-9"],
-[data-theme="light"] [class*="bg-slate-9"] {
-  background-color: #ffffff !important;
-  border-color: #e4e4e7 !important;
-}
-
-[data-theme="light"] [class*="text-white"],
-[data-theme="light"] [class*="text-zinc-100"],
-[data-theme="light"] [class*="text-zinc-200"],
-[data-theme="light"] [class*="text-neutral-100"],
-[data-theme="light"] [class*="text-neutral-200"] {
-  color: #18181b !important;
-}
-
-[data-theme="light"] [class*="text-zinc-300"],
-[data-theme="light"] [class*="text-zinc-400"],
-[data-theme="light"] [class*="text-neutral-300"],
-[data-theme="light"] [class*="text-neutral-400"] {
-  color: #52525b !important;
-}
-
-[data-theme="light"] [class*="border-zinc-"],
-[data-theme="light"] [class*="border-neutral-"],
-[data-theme="light"] [class*="border-white/"] {
-  border-color: #e4e4e7 !important;
-}
-
-/* Fix Uiverse Button Hover in Light Mode */
-[data-theme="light"] .uiverse-btn {
-  background: #ffffff !important;
-  color: #18181b !important;
-  border: 1px solid #d4d4d8 !important;
-}
-
-[data-theme="light"] .uiverse-btn-content {
-  background: transparent !important;
-  color: inherit !important;
-}
-
-[data-theme="light"] .uiverse-btn:hover {
-  color: #ffffff !important;
-  border-color: transparent !important;
 }

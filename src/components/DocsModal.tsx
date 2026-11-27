@@ -1,321 +1,204 @@
 import { useState } from 'react';
-import {
-  BookOpen,
-  CheckCircle2,
-  Compass,
-  Eye,
-  Layers,
-  ShieldAlert,
-  Sliders,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 
 interface DocsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type DocTab = 'quickstart' | 'contrast' | 'physics' | 'accessibility';
+type GuideTab = 'workflow' | 'contrast' | 'physics' | 'accessibility' | 'about';
 
-const DOC_TABS: Array<{ id: DocTab; label: string; icon: typeof BookOpen }> = [
-  { id: 'quickstart', label: '1. Quick Start & Workflow', icon: Compass },
-  { id: 'contrast', label: '2. WCAG & APCA Metrics', icon: ShieldAlert },
-  { id: 'physics', label: '3. Glass Physics & Radius', icon: Sliders },
-  { id: 'accessibility', label: '4. macOS Accessibility', icon: Eye },
+const GUIDE_TABS: Array<{ id: GuideTab; label: string }> = [
+  { id: 'workflow', label: 'Workflow' },
+  { id: 'contrast', label: 'Contrast Math' },
+  { id: 'physics', label: 'Glass Physics' },
+  { id: 'accessibility', label: 'Accessibility' },
+  { id: 'about', label: 'About' },
 ];
 
 export function DocsModal({ isOpen, onClose }: DocsModalProps) {
-  const [activeTab, setActiveTab] = useState<DocTab>('quickstart');
+  const [activeTab, setActiveTab] = useState<GuideTab>('workflow');
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] flex justify-end bg-black/75"
       onClick={onClose}
     >
-      <div
-        className="w-full max-w-4xl rounded-2xl bg-[#121214] border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+      <aside
+        className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.08] bg-[#111113] text-zinc-100"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-[#121214]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-md bg-zinc-800 border border-zinc-800 flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-zinc-300" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-white">
-                GlassCheck Documentation &amp; Design Guide
-              </h2>
-              <p className="text-xs text-slate-400">
-                Everything you need to design, test, and ship readable translucent UI
+        <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-[#18181B]">
+              <BookOpen className="h-4 w-4 text-zinc-300" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold text-white">Guide</h2>
+              <p className="truncate text-[11px] text-zinc-500">
+                Studio workflow, contrast math, and export notes
               </p>
             </div>
           </div>
-
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-            aria-label="Close documentation"
+            aria-label="Close guide"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="px-6 py-2.5 border-b border-white/10 bg-[#121214]/60 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {DOC_TABS.map((tab) => {
-            const Icon = tab.icon;
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.08] px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {GUIDE_TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-8 shrink-0 rounded-md border px-3 text-[11px] font-semibold transition-colors ${
                   active
-                    ? 'bg-sky-500/20 text-zinc-200 border border-sky-400/35'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border border-transparent'
+                    ? 'border-white/[0.14] bg-[#202024] text-white'
+                    : 'border-white/[0.08] bg-[#18181B] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
+                {tab.label}
               </button>
             );
           })}
-        </div>
+        </nav>
 
-        {/* Body Content */}
-        <div className="p-6 overflow-y-auto space-y-6 text-sm text-slate-300 leading-relaxed">
-          {activeTab === 'quickstart' && (
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs leading-relaxed text-zinc-300">
+          {activeTab === 'workflow' && (
             <>
-              <div className="p-4 rounded-md bg-white/[0.03] border border-white/10 space-y-2">
-                <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-zinc-300" />
-                  What is GlassCheck &amp; Why Does It Exist?
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Translucent &ldquo;Liquid Glass&rdquo; interfaces look great on dark wallpapers,
-                  but text often becomes completely unreadable when a bright image, white
-                  window, or scrolling document passes behind the glass. Traditional contrast
-                  checkers only test two flat hex colors—they cannot measure live{' '}
-                  <code className="text-zinc-200">backdrop-filter: blur()</code> over real
-                  photography. GlassCheck samples every pixel underneath your glass surface in
-                  real time to catch hidden contrast failures before you ship.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  4-Step Workflow for Designers &amp; Developers
-                </h4>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <StepCard
-                    step="Step 01"
-                    title="Pick a UI Component & Wallpaper"
-                    body="Switch between Control Center, Floating Navbar, Music Widget, or Notifications. Test against the 50/50 Split, bright alpine skies, or upload your own app wallpaper."
-                  />
-                  <StepCard
-                    step="Step 02"
-                    title="Drag Glass & Run Scroll Stress-Test"
-                    body="Drag the glass surface across bright and dark areas. Turn on 'Scroll Test' to simulate a white document page scrolling underneath your floating UI."
-                  />
-                  <StepCard
-                    step="Step 03"
-                    title="Inspect the Red Hotspot & Scores"
-                    body="If a pulsing red dot appears on your glass, that exact coordinate fails readability. Check the Worst-Case WCAG ratio and APCA Lc score in the top-left HUD."
-                  />
-                  <StepCard
-                    step="Step 04"
-                    title="Auto-Fix & Export Production Code"
-                    body="Click 'Auto-Fix Contrast' to compute the minimum tint needed to pass AA/AAA without losing glass aesthetics, compare Before/After, and export CSS or SwiftUI."
-                  />
-                </div>
-              </div>
+              <GuideBlock title="01 / Backdrop & component">
+                Choose a wallpaper from the dock, switch the UI component in the
+                toolbar, then drag the glass surface across bright and dark regions.
+                Use the + button in the wallpaper dock to upload a custom image.
+              </GuideBlock>
+              <GuideBlock title="02 / Live contrast check">
+                Watch the WCAG 2.1 ratio and APCA Lc score in the top toolbar. Weak
+                regions are marked with a pulsing hotspot directly on the surface.
+              </GuideBlock>
+              <GuideBlock title="03 / Fine tuning">
+                Use Auto-Fix for a fast readable tint, or tune blur, tint opacity,
+                saturation, specular edge glow, typography, and concentric radius in
+                the inspector.
+              </GuideBlock>
+              <GuideBlock title="04 / Stress test & export">
+                Compare Before / After, enable Scroll Test for moving content, then
+                open Export to copy CSS/SwiftUI or download an Audit PNG.
+              </GuideBlock>
             </>
           )}
 
           {activeTab === 'contrast' && (
-            <div className="space-y-4">
-              <div className="p-4 rounded-md bg-white/[0.03] border border-white/10 space-y-2">
-                <h3 className="text-base font-semibold text-white">
-                  Why &ldquo;Worst-Case&rdquo; Matters More Than Average Contrast
-                </h3>
-                <p className="text-xs text-slate-300">
-                  If half your navbar sits over a dark mountain (12:1 contrast) and the other
-                  half sits over bright snow (1.1:1 contrast), the average ratio looks like a
-                  passing 6.5:1—yet half your text is invisible. GlassCheck divides your glass
-                  into a high-resolution sampling grid and reports the single weakest point.
-                </p>
-              </div>
-
-              <div className="overflow-x-auto rounded-md border border-white/10">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-white/[0.04] text-slate-200 border-b border-white/10">
-                    <tr>
-                      <th className="py-2.5 px-3.5 font-semibold">Metric</th>
-                      <th className="py-2.5 px-3.5 font-semibold">Passing Target</th>
-                      <th className="py-2.5 px-3.5 font-semibold">What It Measures</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/10">
-                    <tr>
-                      <td className="py-2.5 px-3.5 font-mono text-zinc-200">
-                        Worst-Case WCAG
-                      </td>
-                      <td className="py-2.5 px-3.5 font-semibold text-emerald-300">
-                        &ge; 4.5:1 (AA) / &ge; 7.0:1 (AAA)
-                      </td>
-                      <td className="py-2.5 px-3.5 text-slate-300">
-                        Lowest luminance contrast ratio found anywhere beneath the glass card.
-                        Large bold text (&ge;18px, 600+) passes AA at 3.0:1.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 px-3.5 font-mono text-zinc-200">
-                        APCA Score (Lc)
-                      </td>
-                      <td className="py-2.5 px-3.5 font-semibold text-emerald-300">
-                        Lc &ge; 60 (Body) / Lc &ge; 45 (Large)
-                      </td>
-                      <td className="py-2.5 px-3.5 text-slate-300">
-                        Accessible Perceptual Contrast Algorithm (WCAG 3 draft). Models human eye
-                        adaptation and polarity (light-on-dark vs. dark-on-light).
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 px-3.5 font-mono text-rose-300">
-                        Pulsing Red Dot
-                      </td>
-                      <td className="py-2.5 px-3.5 text-slate-200">Hidden when passing</td>
-                      <td className="py-2.5 px-3.5 text-slate-300">
-                        Pinpoints the exact (X, Y) pixel coordinate where background brightness
-                        washes out your foreground text.
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <>
+              <GuideBlock title="Why worst-case matters">
+                Averages hide failures. A surface can average 6.5:1 while half of it
+                sits over a bright highlight at 1.1:1. GlassCheck samples a grid
+                across the actual glass rectangle and reports the weakest point.
+              </GuideBlock>
+              <GuideBlock title="WCAG 2.1 luminance ratio">
+                sRGB channels are linearized, relative luminance is computed, and
+                the ratio is `(L_light + 0.05) / (L_dark + 0.05)`. AA targets 4.5:1
+                for body text and 3.0:1 for large bold text; AAA targets 7.0:1.
+              </GuideBlock>
+              <GuideBlock title="APCA perceptual contrast (Lc)">
+                APCA models human adaptation and polarity rather than simple
+                luminance. The studio treats Lc ≥ 60 as body-text pass and Lc ≥ 45
+                as large-text pass.
+              </GuideBlock>
+              <GuideBlock title="Live sampling">
+                Pixel data comes from an offscreen Canvas 2D pass over the selected
+                wallpaper, composite settings, and scrolling stress layer. No image
+                data leaves the browser.
+              </GuideBlock>
+            </>
           )}
 
           {activeTab === 'physics' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <InfoBlock
-                  title="Backdrop Blur (0px – 40px)"
-                  desc="Diffuses high-frequency background details (like sharp text or tree branches) behind the panel so letterforms stay crisp."
-                />
-                <InfoBlock
-                  title="Tint Opacity & Tint Color"
-                  desc="Controls the translucent pigment layer composited over the blurred backdrop. Raising tint opacity is the fastest way to rescue failing contrast."
-                />
-                <InfoBlock
-                  title="Backdrop Saturation (100% – 200%)"
-                  desc="Apple's vibrancy technique: boosting saturation keeps colored wallpapers looking rich and luminous through frosted glass instead of muddy gray."
-                />
-                <InfoBlock
-                  title="Specular Edge Glow"
-                  desc="Simulates physical light catching the chamfered top and outer edge of a glass sheet, separating the panel from dark backgrounds."
-                />
-              </div>
-
-              <div className="p-4 rounded-md bg-sky-500/10 border border-zinc-800 space-y-1.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Concentric Corner Radius Rule
-                </h4>
-                <p className="text-xs text-slate-200">
-                  When a nested card sits inside a padded glass container, using the same border
-                  radius makes the corners look pinched. Keep corners optically parallel using:{' '}
-                  <code className="px-1.5 py-0.5 rounded bg-black/40 text-zinc-200">
-                    Inner Radius = Outer Radius &minus; Container Padding
-                  </code>
-                  .
-                </p>
-              </div>
-            </div>
+            <>
+              <GuideBlock title="Backdrop blur">
+                Diffuses high-frequency details behind the glass so letterforms
+                remain crisp over photography and UI noise.
+              </GuideBlock>
+              <GuideBlock title="Tint opacity & tint color">
+                Controls the translucent pigment layer composited over the blurred
+                backdrop. Raising tint opacity is the fastest way to rescue failing
+                contrast.
+              </GuideBlock>
+              <GuideBlock title="Saturation">
+                Boosting saturation keeps colored wallpapers rich through frosted
+                glass instead of washing them into flat gray.
+              </GuideBlock>
+              <GuideBlock title="Concentric radius rule">
+                Nested items should stay optically parallel to their container:
+                `Inner Radius = max(0, Outer Radius − Container Padding)`.
+              </GuideBlock>
+            </>
           )}
 
           {activeTab === 'accessibility' && (
-            <div className="space-y-4">
-              <p className="text-xs text-slate-300">
-                Production macOS and web applications must respect system-level visual
-                accessibility preferences. GlassCheck lets you preview both overrides live and
-                automatically includes their media queries in your exported CSS:
-              </p>
+            <>
+              <GuideBlock title="Reduce Transparency">
+                Simulates `prefers-reduced-transparency: reduce` by replacing
+                translucent blur with a high-opacity solid surface.
+              </GuideBlock>
+              <GuideBlock title="Increase Contrast">
+                Simulates `prefers-contrast: more` by strengthening tint density and
+                the outer border hairline.
+              </GuideBlock>
+              <GuideBlock title="Dark / Light appearance">
+                Switches foreground ink polarity so readability can be verified in
+                both system appearances.
+              </GuideBlock>
+              <GuideBlock title="Exported fallbacks">
+                Generated CSS includes the corresponding accessibility media queries
+                so production styles match the simulated states.
+              </GuideBlock>
+            </>
+          )}
 
-              <div className="space-y-3">
-                <div className="p-4 rounded-md bg-white/[0.03] border border-white/10 space-y-1">
-                  <div className="text-xs font-semibold text-white flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    Reduce Transparency (prefers-reduced-transparency: reduce)
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    Replaces translucent blur with a high-opacity solid surface (96% fill) for
-                    users with visual processing or astigmatism sensitivities.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-md bg-white/[0.03] border border-white/10 space-y-1">
-                  <div className="text-xs font-semibold text-white flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    Increase Contrast (prefers-contrast: more)
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    Boosts glass tint density and strengthens the outer border hairline to 85%+
-                    opacity so interactive boundaries remain unmistakable.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-md bg-white/[0.03] border border-white/10 space-y-1">
-                  <div className="text-xs font-semibold text-white flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    Dark / Light Appearance Switcher
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    Switches foreground ink polarity between light-on-dark and dark-on-light so
-                    you can verify readability across both system themes.
-                  </p>
-                </div>
-              </div>
-            </div>
+          {activeTab === 'about' && (
+            <>
+              <GuideBlock title="Privacy">
+                GlassCheck is 100% client-side. Wallpaper uploads, pixel sampling,
+                and PNG generation run entirely in your browser. No images are
+                uploaded to any server.
+              </GuideBlock>
+              <GuideBlock title="License">
+                Open source under the MIT License.
+              </GuideBlock>
+              <GuideBlock title="Standards">
+                Built around WCAG 2.1 AA/AAA luminance ratios, APCA-W3 perceptual
+                contrast, and macOS Human Interface accessibility behavior.
+              </GuideBlock>
+            </>
           )}
         </div>
-      </div>
+      </aside>
     </div>
   );
 }
 
-function StepCard({
-  step,
+function GuideBlock({
   title,
-  body,
+  children,
 }: {
-  step: string;
   title: string;
-  body: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="p-3.5 rounded-md bg-white/[0.025] border border-white/10 space-y-1.5">
-      <span className="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
-        {step}
-      </span>
-      <h5 className="text-xs font-semibold text-white">{title}</h5>
-      <p className="text-xs text-slate-400 leading-relaxed">{body}</p>
-    </div>
-  );
-}
-
-function InfoBlock({ title, desc }: { title: string; desc: string }) {
-  return (
-    <div className="p-3.5 rounded-md bg-white/[0.025] border border-white/10 space-y-1">
-      <h5 className="text-xs font-semibold text-white">{title}</h5>
-      <p className="text-xs text-slate-400 leading-relaxed">{desc}</p>
-    </div>
+    <section className="space-y-1.5 rounded-md border border-white/[0.08] bg-[#18181B] p-3.5">
+      <h3 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+        {title}
+      </h3>
+      <p className="text-xs text-zinc-300">{children}</p>
+    </section>
   );
 }
