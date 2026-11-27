@@ -383,14 +383,19 @@ function SliderRow({
           {unit}
         </span>
       </div>
-      <input
+    <input
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-1.5 bg-[#141414] rounded-md appearance-none cursor-pointer accent-zinc-100"
+        style={
+          {
+            '--slider-pct': `${((value - min) / Math.max(1, max - min)) * 100}%`,
+          } as React.CSSProperties
+        }
+        className="gc-pp-slider"
       />
     </div>
   );
@@ -405,26 +410,19 @@ interface ToggleRowProps {
 
 function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className="w-full p-2.5 rounded-md bg-[#0a0a0a] hover:bg-[#141414] border border-zinc-900 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-    >
+    <div className="w-full p-2.5 rounded-md bg-[#0a0a0a] hover:bg-[#141414] border border-zinc-900 flex items-center justify-between gap-3 text-left transition-colors">
       <div>
         <div className="text-xs font-medium text-zinc-100">{label}</div>
         <div className="text-[11px] text-zinc-500">{description}</div>
       </div>
-      <span
-        className={`w-9 h-5 rounded-md p-0.5 transition-colors shrink-0 ${
-          checked ? 'bg-zinc-100' : 'bg-[#141414] border border-zinc-800'
-        }`}
-      >
-        <span
-          className={`block w-3.5 h-3.5 rounded-sm transition-transform ${
-            checked ? 'translate-x-4 bg-zinc-950' : 'translate-x-0 bg-zinc-400'
-          }`}
+      <label className="gc-switch scale-75 origin-right">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
         />
-      </span>
-    </button>
+        <span className="gc-slider" />
+      </label>
+    </div>
   );
 }

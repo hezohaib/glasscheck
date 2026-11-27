@@ -24,11 +24,11 @@ export const GLASS_PRESETS: GlassPreset[] = [
     badge: 'AA Safe',
     settings: {
       blur: 24,
-      tintColor: '#111827',
+      tintColor: '#18181b',
       tintOpacity: 0.56,
       saturation: 150,
       borderOpacity: 0.28,
-      textColor: '#f8fafc',
+      textColor: '#fafafa',
       fontWeight: 500,
       fontSize: 15,
       outerRadius: 20,
@@ -41,7 +41,7 @@ export const GLASS_PRESETS: GlassPreset[] = [
     badge: 'AAA Safe',
     settings: {
       blur: 28,
-      tintColor: '#090d16',
+      tintColor: '#09090b',
       tintOpacity: 0.82,
       saturation: 140,
       borderOpacity: 0.32,
@@ -58,11 +58,11 @@ export const GLASS_PRESETS: GlassPreset[] = [
     badge: 'Light Glass',
     settings: {
       blur: 22,
-      tintColor: '#f8fafc',
+      tintColor: '#fafafa',
       tintOpacity: 0.76,
       saturation: 140,
       borderOpacity: 0.45,
-      textColor: '#0f172a',
+      textColor: '#18181b',
       fontWeight: 600,
       fontSize: 15,
       outerRadius: 20,
@@ -81,8 +81,8 @@ export const BUILTIN_WALLPAPERS: WallpaperOption[] = [
     category: 'stress',
     src: toSvgUri(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
-        <rect width="600" height="800" fill="#090d16"/>
-        <rect x="600" width="600" height="800" fill="#f8fafc"/>
+        <rect width="600" height="800" fill="#09090b"/>
+        <rect x="600" width="600" height="800" fill="#fafafa"/>
         <circle cx="600" cy="400" r="190" fill="#3b82f6" opacity="0.85"/>
       </svg>
     `),
@@ -102,8 +102,8 @@ export const BUILTIN_WALLPAPERS: WallpaperOption[] = [
         </defs>
         <rect width="1200" height="800" fill="url(#sky)"/>
         <circle cx="880" cy="220" r="140" fill="#fef08a" opacity="0.9"/>
-        <polygon points="0,800 380,460 760,800" fill="#cbd5e1"/>
-        <polygon points="460,800 860,420 1200,800" fill="#94a3b8"/>
+        <polygon points="0,800 380,460 760,800" fill="#d4d4d8"/>
+        <polygon points="460,800 860,420 1200,800" fill="#a1a1aa"/>
       </svg>
     `),
   },
@@ -142,10 +142,10 @@ export const BUILTIN_WALLPAPERS: WallpaperOption[] = [
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
         <defs>
           <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
-            <rect width="40" height="40" fill="#0f172a"/>
-            <rect x="40" width="40" height="40" fill="#f1f5f9"/>
-            <rect y="40" width="40" height="40" fill="#f1f5f9"/>
-            <rect x="40" y="40" width="40" height="40" fill="#0f172a"/>
+            <rect width="40" height="40" fill="#18181b"/>
+            <rect x="40" width="40" height="40" fill="#f4f4f5"/>
+            <rect y="40" width="40" height="40" fill="#f4f4f5"/>
+            <rect x="40" y="40" width="40" height="40" fill="#18181b"/>
           </pattern>
         </defs>
         <rect width="1200" height="800" fill="url(#grid)"/>

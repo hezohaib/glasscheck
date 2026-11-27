@@ -292,13 +292,9 @@ export function WorkbenchStage({
           <button
             type="button"
             onClick={onAutoFix}
-            className={`h-9 px-3 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              overallPass
-                ? 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'
-                : 'bg-zinc-100 hover:bg-white border-zinc-100 text-zinc-950'
-            }`}
+            className="uiverse-btn h-9 px-4 text-xs font-semibold"
           >
-            <span>Auto-Fix Contrast</span>
+            <span className="uiverse-btn-content">Auto-Fix Contrast</span>
           </button>
         </div>
 
@@ -307,27 +303,23 @@ export function WorkbenchStage({
           <button
             type="button"
             onClick={() => setCompareSplit(!compareSplit)}
-            className={`h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-              compareSplit
-                ? 'bg-zinc-800 border-zinc-700 text-white'
-                : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-300'
-            }`}
+            className="uiverse-btn h-9 px-4 text-xs font-medium"
           >
-            <Columns2 className="w-3.5 h-3.5 text-zinc-400" />
-            <span>Before / After</span>
+            <span className="uiverse-btn-content">
+              <Columns2 className="w-3.5 h-3.5" />
+              <span>Before / After</span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => onToggleScrollingText(!includeScrollingText)}
-            className={`h-9 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-              includeScrollingText
-                ? 'bg-zinc-800 border-zinc-700 text-white'
-                : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-300'
-            }`}
+            className="uiverse-btn h-9 px-4 text-xs font-medium"
           >
-            <MoveVertical className="w-3.5 h-3.5 text-zinc-400" />
-            <span>{includeScrollingText ? 'Scrolling: ON' : 'Scroll Test'}</span>
+            <span className="uiverse-btn-content">
+              <MoveVertical className="w-3.5 h-3.5" />
+              <span>{includeScrollingText ? 'Scrolling: ON' : 'Scroll Test'}</span>
+            </span>
           </button>
         </div>
       </div>
@@ -553,10 +545,12 @@ export function WorkbenchStage({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="h-8 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+            className="uiverse-btn h-8 px-4 text-xs font-medium whitespace-nowrap"
           >
-            <ImagePlus className="w-3.5 h-3.5 text-zinc-400" />
-            <span>Custom Wallpaper</span>
+            <span className="uiverse-btn-content">
+              <ImagePlus className="w-3.5 h-3.5" />
+              <span>Custom Wallpaper</span>
+            </span>
           </button>
         </div>
       </div>

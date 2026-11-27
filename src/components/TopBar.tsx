@@ -6,6 +6,7 @@ interface TopBarProps {
   activePresetId: string | null;
   onSelectPreset: (preset: GlassPreset) => void;
   onOpenComponentsModal: () => void;
+  onOpenGuide: () => void;
   onOpenCodeModal: () => void;
   onDownloadAuditCard: () => void;
 }
@@ -14,12 +15,12 @@ export function TopBar({
   presets,
   activePresetId,
   onSelectPreset,
-  onOpenComponentsModal,
+  onOpenGuide,
   onOpenCodeModal,
   onDownloadAuditCard,
 }: TopBarProps) {
-  return (
-    <header className="h-13 px-4 border-b border-zinc-800 bg-[#000000] flex items-center justify-between gap-4 select-none shrink-0">
+ return (
+    <header className="h-13 px-4 border-b border-white/10 bg-black/65 backdrop-blur-md flex items-center justify-between gap-4 select-none shrink-0">
       {/* Brand */}
       <div className="flex items-center gap-2 shrink-0">
         <Layers className="w-4 h-4 text-zinc-200" />
@@ -31,7 +32,7 @@ export function TopBar({
       {/* Flat Preset Switcher */}
       <nav
         aria-label="Glass Presets"
-        className="hidden lg:flex items-center gap-1 bg-zinc-900 p-0.5 rounded-md border border-zinc-800 shrink-0"
+        className="hidden lg:flex items-center gap-1 bg-white/[0.04] backdrop-blur-sm p-0.5 rounded-md border border-white/10 shrink-0"
       >
         {presets.map((preset) => {
           const isActive = preset.id === activePresetId;
@@ -56,26 +57,26 @@ export function TopBar({
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          onClick={onOpenComponentsModal}
-          className="h-8 px-2.5 rounded-md text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          onClick={onOpenGuide}
+          className="h-8 px-2.5 rounded-md text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
         >
-          Components
+          Guide
         </button>
 
         <button
           type="button"
           onClick={onOpenCodeModal}
-          className="h-8 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+          className="uiverse-btn h-7 px-3.5 text-xs font-medium"
         >
-          Export Code
+          <span className="uiverse-btn-content">Export Code</span>
         </button>
 
         <button
           type="button"
           onClick={onDownloadAuditCard}
-          className="h-8 px-3 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition-colors cursor-pointer"
+          className="uiverse-btn h-7 px-3.5 text-xs font-semibold"
         >
-          Audit PNG
+          <span className="uiverse-btn-content">Audit PNG</span>
         </button>
       </div>
     </header>

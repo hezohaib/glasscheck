@@ -4,6 +4,7 @@ import { ControlsSidebar } from './components/ControlsSidebar';
 import { ComponentsShowcase } from './components/ComponentsShowcase';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
+import { GuidePage } from './components/GuidePage';
 import { TopBar } from './components/TopBar';
 import { WorkbenchStage } from './components/WorkbenchStage';
 import { BUILTIN_WALLPAPERS, GLASS_PRESETS } from './data/presets';
@@ -58,6 +59,7 @@ export function App() {
   });
 
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
+  const [showGuidePage, setShowGuidePage] = useState(false);
 
   // Decode active wallpaper into an HTMLImageElement for instant Canvas sampling
   useEffect(() => {
@@ -201,6 +203,10 @@ export function App() {
     });
   }, [loadedImage, activeWallpaper.name, settings, a11y, metrics]);
 
+  if (showGuidePage) {
+    return <GuidePage onBackToWorkbench={() => setShowGuidePage(false)} />;
+  }
+
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#000000] text-zinc-100">
       {/* Sticky Top Navigation Bar */}
@@ -210,6 +216,7 @@ export function App() {
           activePresetId={activePresetId}
           onSelectPreset={handleSelectPreset}
           onOpenComponentsModal={() => scrollToSection('components')}
+          onOpenGuide={() => setShowGuidePage(true)}
           onOpenCodeModal={() => setIsCodeModalOpen(true)}
           onDownloadAuditCard={handleDownloadAuditCard}
         />
