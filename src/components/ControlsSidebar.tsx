@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Moon, Sun } from 'lucide-react';
 import type {
   AccessibilityOverrides,
@@ -16,6 +16,7 @@ interface ControlsSidebarProps {
   a11y: AccessibilityOverrides;
   onChangeSettings: (patch: Partial<GlassSettings>) => void;
   onChangeA11y: (patch: Partial<AccessibilityOverrides>) => void;
+  onCommitSampling: () => void;
 }
 
 const MOBILE_TABS = [
@@ -38,7 +39,7 @@ const TEXT_SWATCHES = ['#ffffff', '#fafafa', '#18181b', '#000000'];
 const FONT_WEIGHTS: Array<{ label: string; value: FontWeightOption }> = [
   { label: 'Regular', value: 400 },
   { label: 'Medium', value: 500 },
-  { label: 'Semi', value: 600 },
+  { label: 'SemiBold', value: 600 },
   { label: 'Bold', value: 700 },
 ];
 
@@ -52,6 +53,7 @@ export function ControlsSidebar({
   a11y,
   onChangeSettings,
   onChangeA11y,
+  onCommitSampling,
 }: ControlsSidebarProps) {
   const [mobileTab, setMobileTab] = useState<MobileTab>('physics');
   const [tintDraft, setTintDraft] = useState({
@@ -116,11 +118,11 @@ export function ControlsSidebar({
         })}
       </div>
 
-      <div className="space-y-0 p-4">
+      <div className="space-y-0 px-4 pt-5 pb-10 lg:p-4">
         {/* Presets */}
         <div className={visibility('presets')}>
-          <section className="space-y-3">
-            <SectionLabel>Presets</SectionLabel>
+          <section className="space-y-3 lg:space-y-0">
+            <SectionLabel className="lg:mb-3.5">Presets</SectionLabel>
             <div className="grid grid-cols-2 gap-1.5">
               {presets.map((preset) => {
                 const active = preset.id === activePresetId;
@@ -148,13 +150,15 @@ export function ControlsSidebar({
               })}
             </div>
           </section>
-          <Divider />
+          <Divider className="mt-5 mb-4 lg:hidden" />
         </div>
 
         {/* Glass Physics + preserved typography/radius controls */}
-        <div className={visibility('physics')}>
-          <section className="space-y-4">
-            <SectionLabel>Glass Physics</SectionLabel>
+        <div
+          className={`${visibility('physics')} lg:mt-6 lg:pt-6 lg:border-t lg:border-white/[0.08]`}
+        >
+          <section className="space-y-5 lg:space-y-0 lg:[&>*:nth-child(n+3)]:mt-4">
+            <SectionLabel className="lg:mb-3.5">Glass Physics</SectionLabel>
 
             <SliderRow
               label="Backdrop Blur"
@@ -164,6 +168,7 @@ export function ControlsSidebar({
               step={1}
               unit="px"
               onChange={(blur) => onChangeSettings({ blur })}
+              onCommit={onCommitSampling}
             />
 
             <SliderRow
@@ -174,6 +179,7 @@ export function ControlsSidebar({
               step={1}
               unit="%"
               onChange={(pct) => onChangeSettings({ tintOpacity: pct / 100 })}
+              onCommit={onCommitSampling}
             />
 
             <SliderRow
@@ -184,6 +190,7 @@ export function ControlsSidebar({
               step={5}
               unit="%"
               onChange={(saturation) => onChangeSettings({ saturation })}
+              onCommit={onCommitSampling}
             />
 
             <SliderRow
@@ -194,10 +201,11 @@ export function ControlsSidebar({
               step={1}
               unit="%"
               onChange={(pct) => onChangeSettings({ borderOpacity: pct / 100 })}
+              onCommit={onCommitSampling}
             />
 
             {/* Glass Tint Color */}
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2 pt-4 lg:pt-1 lg:pb-5">
               <div className="flex items-center justify-between gap-3 text-xs">
                 <span className="text-zinc-300">Glass Tint</span>
                 <input
@@ -215,7 +223,7 @@ export function ControlsSidebar({
                   className="w-20 rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
                 />
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2.5">
                 <input
                   type="color"
                   value={settings.tintColor}
@@ -223,7 +231,7 @@ export function ControlsSidebar({
                     onChangeSettings({ tintColor: e.target.value })
                   }
                   aria-label="Custom glass tint color"
-                  className="h-6 w-7 shrink-0 cursor-pointer rounded-md border border-white/[0.08] bg-[#18181B]"
+                  className="gc-color-swatch h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/15 bg-[#18181B]"
                 />
                 {TINT_SWATCHES.map((hex) => {
                   const selected =
@@ -235,10 +243,10 @@ export function ControlsSidebar({
                       onClick={() => onChangeSettings({ tintColor: hex })}
                       style={{ backgroundColor: hex }}
                       aria-label={`Set tint color ${hex}`}
-                      className={`h-6 w-6 rounded-md border transition-colors ${
+                      className={`gc-color-swatch h-8 w-8 shrink-0 rounded-lg border p-0 transition-colors ${
                         selected
                           ? 'border-white ring-1 ring-white'
-                          : 'border-white/[0.08] hover:border-white/30'
+                          : 'border-white/15 hover:border-white/30'
                       }`}
                     />
                   );
@@ -247,21 +255,24 @@ export function ControlsSidebar({
             </div>
           </section>
 
-          <Divider />
+          <Divider className="mt-5 mb-4 lg:hidden" />
 
           {/* Advanced controls retained without changing their math or callbacks */}
-          <details open className="group">
+          <details
+            open
+            className="group lg:mt-1 lg:border-t lg:border-white/[0.08] lg:pt-6"
+          >
             <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 [&::-webkit-details-marker]:hidden">
               Typography &amp; Geometry
               <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
             </summary>
 
-            <div className="mt-4 space-y-4">
+            <div className="mt-4 space-y-5 lg:space-y-4">
               {/* Foreground Text */}
-              <section className="space-y-3">
+              <section className="space-y-4 lg:space-y-3">
                 <SectionLabel>Foreground Text</SectionLabel>
 
-                <div className="space-y-2">
+                <div className="space-y-2 lg:pb-2">
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <span className="text-zinc-300">Text Color</span>
                     <input
@@ -282,7 +293,7 @@ export function ControlsSidebar({
                       className="w-20 rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2.5">
                     <input
                       type="color"
                       value={settings.textColor}
@@ -290,7 +301,7 @@ export function ControlsSidebar({
                         onChangeSettings({ textColor: e.target.value })
                       }
                       aria-label="Custom text color"
-                      className="h-6 w-7 shrink-0 cursor-pointer rounded-md border border-white/[0.08] bg-[#18181B]"
+                      className="gc-color-swatch h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/15 bg-[#18181B]"
                     />
                     {TEXT_SWATCHES.map((hex) => {
                       const selected =
@@ -302,10 +313,10 @@ export function ControlsSidebar({
                           onClick={() => onChangeSettings({ textColor: hex })}
                           style={{ backgroundColor: hex }}
                           aria-label={`Set text color ${hex}`}
-                          className={`h-6 w-6 rounded-md border transition-colors ${
+                          className={`gc-color-swatch h-8 w-8 shrink-0 rounded-lg border p-0 transition-colors ${
                             selected
                               ? 'border-white ring-1 ring-white'
-                              : 'border-white/[0.08] hover:border-white/30'
+                              : 'border-white/15 hover:border-white/30'
                           }`}
                         />
                       );
@@ -321,6 +332,7 @@ export function ControlsSidebar({
                   step={1}
                   unit="px"
                   onChange={(fontSize) => onChangeSettings({ fontSize })}
+                  onCommit={onCommitSampling}
                 />
 
                 <div className="space-y-1.5">
@@ -349,7 +361,7 @@ export function ControlsSidebar({
                 </div>
               </section>
 
-              <Divider />
+              <Divider className="mt-5 mb-4 lg:mt-4 lg:mb-4" />
 
               {/* Concentric Radius */}
               <section className="space-y-3">
@@ -368,6 +380,7 @@ export function ControlsSidebar({
                   step={1}
                   unit="px"
                   onChange={(outerRadius) => onChangeSettings({ outerRadius })}
+                  onCommit={onCommitSampling}
                 />
 
                 <SliderRow
@@ -378,16 +391,19 @@ export function ControlsSidebar({
                   step={1}
                   unit="px"
                   onChange={(padding) => onChangeSettings({ padding })}
+                  onCommit={onCommitSampling}
                 />
               </section>
             </div>
           </details>
 
-          <Divider />
+          <Divider className="mt-5 mb-4 lg:hidden" />
         </div>
 
         {/* macOS Accessibility */}
-        <div className={visibility('accessibility')}>
+        <div
+          className={`${visibility('accessibility')} lg:mt-6 lg:border-t lg:border-white/[0.08] lg:pt-6`}
+        >
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <SectionLabel>macOS Accessibility</SectionLabel>
@@ -440,16 +456,24 @@ export function ControlsSidebar({
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+function SectionLabel({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+    <h2
+      className={`text-[11px] font-semibold uppercase tracking-wider text-zinc-400 ${className}`}
+    >
       {children}
     </h2>
   );
 }
 
-function Divider() {
-  return <div className="h-px bg-white/[0.08]" />;
+function Divider({ className = '' }: { className?: string }) {
+  return <div className={`h-px bg-white/[0.08] ${className}`} />;
 }
 
 interface SliderRowProps {
@@ -460,6 +484,7 @@ interface SliderRowProps {
   step: number;
   unit: string;
   onChange: (val: number) => void;
+  onCommit: () => void;
 }
 
 function SliderRow({
@@ -470,9 +495,21 @@ function SliderRow({
   step,
   unit,
   onChange,
+  onCommit,
 }: SliderRowProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // Native `change` fires once on commit; React's onChange fires per input tick.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const handleCommitChange = () => onCommit();
+    el.addEventListener('change', handleCommitChange);
+    return () => el.removeEventListener('change', handleCommitChange);
+  }, [onCommit]);
+
   return (
-    <div className="space-y-1.5">
+    <div className="gc-pp-slider-row touch-none select-none space-y-1.5">
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="text-zinc-300">{label}</span>
         <span className="font-mono text-[11px] tabular-nums text-zinc-400">
@@ -481,18 +518,24 @@ function SliderRow({
         </span>
       </div>
       <input
+        ref={inputRef}
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
+        onPointerUp={onCommit}
+        onPointerCancel={onCommit}
+        onTouchEnd={onCommit}
+        onKeyUp={onCommit}
+        onBlur={onCommit}
         style={
           {
             '--slider-pct': `${((value - min) / Math.max(1, max - min)) * 100}%`,
           } as React.CSSProperties
         }
-        className="gc-pp-slider w-full"
+        className="gc-pp-slider touch-none select-none w-full"
       />
     </div>
   );

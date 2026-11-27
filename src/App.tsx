@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CodeExportModal } from './components/CodeExportModal';
 import { ControlsSidebar } from './components/ControlsSidebar';
 import { DocsModal } from './components/DocsModal';
@@ -35,6 +35,9 @@ const PENDING_METRICS: ContrastMetrics = {
   apcaPass: false,
   worstCasePoint: null,
 };
+
+/** Canvas sampling is expensive; cap it during continuous range-slider drags. */
+const SAMPLING_THROTTLE_MS = 70;
 
 export function App() {
   const [settings, setSettings] = useState<GlassSettings>(
@@ -75,6 +78,100 @@ export function App() {
   const [compareSplit, setCompareSplit] = useState(false);
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+
+  // Telemetry is sampled outside render so touch drags never block visual updates.
+  const [metrics, setMetrics] = useState<ContrastMetrics>(PENDING_METRICS);
+  const lastSampleTimeRef = useRef(0);
+  const throttleTimerRef = useRef<number | null>(null);
+  const commitFrameRef = useRef<number | null>(null);
+
+  // Latest sampling inputs are refreshed in the effect below, so any delayed
+  // throttled commit always samples the final values.
+  const sampleInputRef = useRef({
+    imageSource: loadedImage,
+    settings,
+    a11y,
+    region: sampleRegion,
+    includeScrollingText,
+    scrollOffset,
+  });
+
+  const sampleNow = useCallback(() => {
+    const input = sampleInputRef.current;
+    if (typeof window === 'undefined' || !input.imageSource) {
+      setMetrics(PENDING_METRICS);
+      return;
+    }
+    setMetrics(sampleGlassContrast(input));
+  }, []);
+
+  const runThrottledSample = useCallback(() => {
+    if (throttleTimerRef.current !== null) return;
+    const elapsed = performance.now() - lastSampleTimeRef.current;
+    if (elapsed >= SAMPLING_THROTTLE_MS) {
+      lastSampleTimeRef.current = performance.now();
+      sampleNow();
+      return;
+    }
+    throttleTimerRef.current = window.setTimeout(() => {
+      throttleTimerRef.current = null;
+      lastSampleTimeRef.current = performance.now();
+      sampleNow();
+    }, SAMPLING_THROTTLE_MS - elapsed);
+  }, [sampleNow]);
+
+  // Slider release/key commit: cancel any pending throttle tick and sample
+  // the final value on the next frame (after React has committed it).
+  const commitSampling = useCallback(() => {
+    if (throttleTimerRef.current !== null) {
+      window.clearTimeout(throttleTimerRef.current);
+      throttleTimerRef.current = null;
+    }
+    if (commitFrameRef.current !== null) {
+      cancelAnimationFrame(commitFrameRef.current);
+    }
+    commitFrameRef.current = requestAnimationFrame(() => {
+      commitFrameRef.current = null;
+      lastSampleTimeRef.current = performance.now();
+      sampleNow();
+    });
+  }, [sampleNow]);
+
+  useEffect(() => {
+    sampleInputRef.current = {
+      imageSource: loadedImage,
+      settings,
+      a11y,
+      region: sampleRegion,
+      includeScrollingText,
+      scrollOffset,
+    };
+    if (!loadedImage) {
+      sampleNow();
+      return;
+    }
+    runThrottledSample();
+  }, [
+    loadedImage,
+    settings,
+    a11y,
+    sampleRegion,
+    includeScrollingText,
+    scrollOffset,
+    sampleNow,
+    runThrottledSample,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (throttleTimerRef.current !== null) {
+        window.clearTimeout(throttleTimerRef.current);
+      }
+      if (commitFrameRef.current !== null) {
+        cancelAnimationFrame(commitFrameRef.current);
+      }
+    };
+  }, []);
 
   // Decode active wallpaper into an HTMLImageElement for instant Canvas sampling
   useEffect(() => {
@@ -174,28 +271,6 @@ export function App() {
     scrollOffset,
   ]);
 
-  // Real-time WCAG 2.1 + APCA contrast calculation
-  const metrics = useMemo(() => {
-    if (typeof window === 'undefined' || !loadedImage) {
-      return PENDING_METRICS;
-    }
-    return sampleGlassContrast({
-      imageSource: loadedImage,
-      settings,
-      a11y,
-      region: sampleRegion,
-      includeScrollingText,
-      scrollOffset,
-    });
-  }, [
-    loadedImage,
-    settings,
-    a11y,
-    sampleRegion,
-    includeScrollingText,
-    scrollOffset,
-  ]);
-
   const handleDownloadAuditCard = useCallback(() => {
     downloadAuditCardPng({
       imageSource: loadedImage,
@@ -255,6 +330,7 @@ export function App() {
           a11y={a11y}
           onChangeSettings={handleChangeSettings}
           onChangeA11y={handleChangeA11y}
+          onCommitSampling={commitSampling}
         />
       </div>
 

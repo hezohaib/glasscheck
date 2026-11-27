@@ -177,20 +177,22 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Right-side tools */}
+      {/* Right-side tools: split/scroll live only in the mobile telemetry row */}
       <div className="flex shrink-0 items-center gap-1">
-        <ToolButton
-          label="Before / After"
-          icon={Columns2}
-          active={compareSplit}
-          onClick={onToggleCompareSplit}
-        />
-        <ToolButton
-          label="Scroll Test"
-          icon={MoveVertical}
-          active={includeScrollingText}
-          onClick={() => onToggleScrollingText(!includeScrollingText)}
-        />
+        <div className="hidden items-center gap-1 lg:flex">
+          <ToolButton
+            label="Before / After"
+            icon={Columns2}
+            active={compareSplit}
+            onClick={onToggleCompareSplit}
+          />
+          <ToolButton
+            label="Scroll Test"
+            icon={MoveVertical}
+            active={includeScrollingText}
+            onClick={() => onToggleScrollingText(!includeScrollingText)}
+          />
+        </div>
         <ToolButton label="Guide" icon={BookOpen} onClick={onOpenGuide} />
 
         <button

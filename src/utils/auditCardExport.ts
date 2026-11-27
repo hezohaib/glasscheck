@@ -43,11 +43,11 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
 
   // 2. Top Header
   ctx.fillStyle = '#FAFAFA';
-  ctx.font = '700 28px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  ctx.font = '700 28px "Inter", sans-serif';
   ctx.fillText('GlassCheck', 60, 78);
 
   ctx.fillStyle = '#A1A1AA';
-  ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  ctx.font = '500 18px "Inter", sans-serif';
   ctx.fillText(`Liquid Glass Readability Audit  •  ${input.wallpaperName}`, 232, 77);
 
   // Overall pass/fail status tag: crisp rectangle, neutral surface, status dot
@@ -58,7 +58,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
       : 'Pass · WCAG AA'
     : 'Fail · Low Contrast';
 
-  ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  ctx.font = '500 16px "Inter", sans-serif';
   const tagPaddingX = 14;
   const dotRadius = 3.5;
   const dotGap = 10;
@@ -128,7 +128,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
 
   // Sample UI text inside glass card
   ctx.fillStyle = `rgb(${textRgb.r}, ${textRgb.g}, ${textRgb.b})`;
-  ctx.font = `${input.settings.fontWeight} 22px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+  ctx.font = `${input.settings.fontWeight} 22px "Inter", sans-serif`;
   ctx.fillText('Translucent Control Surface', cardX + 28, cardY + 62);
 
   const subtitleLines = passed
@@ -142,7 +142,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
       ];
 
   ctx.globalAlpha = 0.85;
-  ctx.font = `400 16px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+  ctx.font = `400 16px "Inter", sans-serif`;
   ctx.fillText(subtitleLines[0], cardX + 28, cardY + 96);
   ctx.fillText(subtitleLines[1], cardX + 28, cardY + 120);
   ctx.globalAlpha = 1;
@@ -213,7 +213,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   specs.forEach(([key, val], i) => {
     const rowY = 392 + i * 38;
     ctx.fillStyle = '#71717A';
-    ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.font = '500 15px "Inter", sans-serif';
     ctx.fillText(key, colX + 22, rowY);
 
     ctx.fillStyle = '#A1A1AA';
@@ -227,7 +227,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   const siteUrl = 'glasscheckui.vercel.app';
 
   ctx.fillStyle = '#A1A1AA';
-  ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  ctx.font = '500 15px "Inter", sans-serif';
   ctx.fillText(attribution, 60, 622);
   ctx.fillText(siteUrl, width - 60 - ctx.measureText(siteUrl).width, 622);
 
@@ -265,7 +265,7 @@ function drawMetricTile(
   ctx.stroke();
 
   ctx.fillStyle = '#71717A';
-  ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  ctx.font = '600 13px "Inter", sans-serif';
   ctx.fillText(tile.label, x + 22, y + 32);
 
   ctx.fillStyle = '#FAFAFA';
@@ -273,7 +273,7 @@ function drawMetricTile(
   ctx.fillText(tile.value, x + 22, y + 76);
 
   ctx.fillStyle = tile.pass ? '#4ADE80' : '#F87171';
-  ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  ctx.font = '700 14px "Inter", sans-serif';
   const badgeW = ctx.measureText(tile.status).width;
   ctx.fillText(tile.status, x + w - 22 - badgeW, y + 72);
 }

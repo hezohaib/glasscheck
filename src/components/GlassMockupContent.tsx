@@ -46,10 +46,17 @@ export function GlassMockupContent({
     fontSize: `${Math.max(12, settings.fontSize - 2)}px`,
   };
 
+  // Applied at each mockup root so secondary labels inherit the selected weight.
+  const previewWeightStyle = { fontWeight: settings.fontWeight };
+
   if (componentType === 'navbar') {
     return (
       <div
-        style={{ borderRadius: `${innerRadius}px`, border: subtleBorder }}
+        style={{
+          ...previewWeightStyle,
+          borderRadius: `${innerRadius}px`,
+          border: subtleBorder,
+        }}
         className="px-3.5 py-2.5 flex items-center justify-between gap-4"
       >
         <div className="flex items-center gap-3">
@@ -80,11 +87,18 @@ export function GlassMockupContent({
   if (componentType === 'music-player') {
     return (
       <div
-        style={{ borderRadius: `${innerRadius}px`, border: subtleBorder }}
+        style={{
+          ...previewWeightStyle,
+          borderRadius: `${innerRadius}px`,
+          border: subtleBorder,
+        }}
         className="p-3.5 space-y-3"
       >
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-md bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-md shrink-0">
+          <div
+            style={previewWeightStyle}
+            className="w-12 h-12 rounded-md bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-white text-xs shadow-md shrink-0"
+          >
             LO-FI
           </div>
           <div className="min-w-0 flex-1">
@@ -157,7 +171,7 @@ export function GlassMockupContent({
     ];
 
     return (
-      <div className="space-y-2">
+      <div className="space-y-2" style={previewWeightStyle}>
         {items.map((item) => (
           <div
             key={item.title}
@@ -169,7 +183,10 @@ export function GlassMockupContent({
             className="p-3 space-y-1"
           >
             <div className="flex items-center justify-between text-[11px] opacity-75">
-              <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wide">
+              <span
+                style={previewWeightStyle}
+                className="flex items-center gap-1.5 uppercase tracking-wide"
+              >
                 <Bell className="w-3 h-3" />
                 {item.app}
               </span>
@@ -187,7 +204,7 @@ export function GlassMockupContent({
 
   // Default: macOS Control Center
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5" style={previewWeightStyle}>
       <div className="grid grid-cols-2 gap-2">
         {/* Connectivity Tile */}
         <div

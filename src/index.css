@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 @layer base {
   html {
     overflow-x: hidden;
@@ -15,6 +20,7 @@
     overflow-x: hidden;
     background-color: #09090b;
     color: #fafafa;
+    font-family: var(--font-sans);
   }
 
   /* Studio-only desktop lock; docs/guide pages keep normal page scrolling. */
@@ -75,12 +81,45 @@
   background: #18181b;
 }
 
+/* Uniform color swatches; neutralize native color-input chrome. */
+.gc-color-swatch {
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.gc-color-swatch[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background-clip: padding-box;
+}
+
+.gc-color-swatch[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.gc-color-swatch[type="color"]::-webkit-color-swatch,
+.gc-color-swatch[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: inherit;
+}
+
 /* Neutral studio range slider; --slider-pct is set inline by SliderRow. */
+.gc-pp-slider-row,
+.gc-pp-slider {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .gc-pp-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   height: 4px;
+  padding: 0;
+  margin: 0;
+  border: 0;
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
@@ -91,6 +130,7 @@
     rgba(255, 255, 255, 0.1) var(--slider-pct, 50%),
     rgba(255, 255, 255, 0.1) 100%
   );
+  transition: none;
 }
 
 .gc-pp-slider::-webkit-slider-thumb {
@@ -102,12 +142,7 @@
   border-radius: 9999px;
   background: #fafafa;
   cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.gc-pp-slider::-webkit-slider-thumb:hover,
-.gc-pp-slider:active::-webkit-slider-thumb {
-  transform: scale(1.08);
+  transition: none;
 }
 
 .gc-pp-slider::-moz-range-thumb {
@@ -117,10 +152,32 @@
   border-radius: 9999px;
   background: #fafafa;
   cursor: pointer;
-  transition: transform 0.12s ease;
+  transition: none;
 }
 
-.gc-pp-slider::-moz-range-thumb:hover,
-.gc-pp-slider:active::-moz-range-thumb {
-  transform: scale(1.08);
+.gc-pp-slider::-moz-range-track {
+  height: 4px;
+  border: 0;
+  background: transparent;
+}
+
+/* Touch devices get a full-height hit target without thickening the track. */
+@media (pointer: coarse) {
+  .gc-pp-slider {
+    height: 36px;
+    background-color: transparent;
+    background-size: 100% 4px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .gc-pp-slider::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .gc-pp-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+  }
 }

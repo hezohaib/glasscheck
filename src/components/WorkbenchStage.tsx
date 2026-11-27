@@ -374,7 +374,7 @@ export function WorkbenchStage({
       {/* Center Interactive Desktop Stage */}
       <div
         ref={stageRef}
-        className="relative m-2.5 flex min-h-[400px] flex-1 items-center justify-center overflow-hidden rounded-md border border-white/[0.08] sm:min-h-[460px] lg:min-h-0"
+        className="relative m-2.5 mb-0 flex min-h-[400px] flex-1 items-center justify-center overflow-hidden rounded-md border border-white/[0.08] sm:min-h-[460px] lg:mb-2.5 lg:min-h-0"
       >
         <img
           src={activeWallpaper.src}
