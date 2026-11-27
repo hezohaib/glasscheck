@@ -7,6 +7,7 @@ import { WorkbenchStage } from './components/WorkbenchStage';
 import { BUILTIN_WALLPAPERS, GLASS_PRESETS } from './data/presets';
 import type {
   AccessibilityOverrides,
+  ContrastMetrics,
   GlassPreset,
   GlassSettings,
   PreviewComponentType,
@@ -18,6 +19,22 @@ import {
   sampleGlassContrast,
   type SampleRegion,
 } from './utils/pixelSampler';
+
+/**
+ * Canvas-free telemetry for the server render and the first client render.
+ * The sampler needs a decoded image, which only exists after the wallpaper
+ * load effect runs; keeping this deterministic avoids SSR document access and
+ * hydration mismatches. Once loaded, the real sampler takes over immediately.
+ */
+const PENDING_METRICS: ContrastMetrics = {
+  averageRatio: 1,
+  worstCaseRatio: 1,
+  apcaScore: 0,
+  wcagAA: false,
+  wcagAAA: false,
+  apcaPass: false,
+  worstCasePoint: null,
+};
 
 export function App() {
   const [settings, setSettings] = useState<GlassSettings>(
@@ -159,6 +176,9 @@ export function App() {
 
   // Real-time WCAG 2.1 + APCA contrast calculation
   const metrics = useMemo(() => {
+    if (typeof window === 'undefined' || !loadedImage) {
+      return PENDING_METRICS;
+    }
     return sampleGlassContrast({
       imageSource: loadedImage,
       settings,

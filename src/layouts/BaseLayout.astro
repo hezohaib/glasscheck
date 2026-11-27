@@ -1,0 +1,67 @@
+---
+import '../index.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  isStudioApp?: boolean;
+}
+
+const {
+  title = 'GlassCheck — Translucent UI & Contrast Lab',
+  description = 'Pixel-level WCAG 2.1 and APCA contrast testing for backdrop-filter and Liquid Glass interfaces.',
+  canonicalPath = '/',
+  isStudioApp = false,
+} = Astro.props;
+
+const site = Astro.site ?? new URL('https://glasscheckui.vercel.app');
+const canonicalUrl = new URL(canonicalPath, site).href;
+const ogImage = 'https://glasscheckui.vercel.app/og-image.png';
+---
+
+<!doctype html>
+<html lang="en" class={isStudioApp ? 'gc-studio' : undefined}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="theme-color" content="#09090B" />
+
+    {/* Existing favicon from public/, plus the inline fallback from the original SPA shell. */}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='2'><polygon points='12 2 2 7 12 12 22 7 12 2'/><polyline points='2 17 12 22 22 17'/><polyline points='2 12 12 17 22 12'/></svg>"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonicalUrl} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <slot name="head" />
+  </head>
+  <body class={isStudioApp ? 'gc-studio' : undefined}>
+    {
+      isStudioApp ? (
+        <div id="root">
+          <slot />
+        </div>
+      ) : (
+        <slot />
+      )
+    }
+  </body>
+</html>

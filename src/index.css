@@ -17,10 +17,11 @@
     color: #fafafa;
   }
 
+  /* Studio-only desktop lock; docs/guide pages keep normal page scrolling. */
   @media (min-width: 1024px) {
-    html,
-    body,
-    #root {
+    html.gc-studio,
+    body.gc-studio,
+    body.gc-studio #root {
       height: 100%;
       overflow: hidden;
     }

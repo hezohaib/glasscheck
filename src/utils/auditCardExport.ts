@@ -29,44 +29,59 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // 1. Dark studio backdrop
-  ctx.fillStyle = '#090d16';
+  // 1. Flat neutral studio backdrop + main audit surface
+  ctx.fillStyle = '#09090B';
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle outer frame
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = '#111113';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(24, 24, width - 48, height - 48, 28);
+  ctx.fill();
   ctx.stroke();
 
   // 2. Top Header
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#FAFAFA';
   ctx.font = '700 28px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
   ctx.fillText('GlassCheck', 60, 78);
 
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#A1A1AA';
   ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
   ctx.fillText(`Liquid Glass Readability Audit  •  ${input.wallpaperName}`, 232, 77);
 
-  // Overall Pass/Fail Pill on top-right
+  // Overall pass/fail status tag: crisp rectangle, neutral surface, status dot
   const passed = input.metrics.wcagAA && input.metrics.apcaPass;
-  const pillText = passed ? 'PASS  •  ACCESSIBLE' : 'FAIL  •  LOW CONTRAST';
-  ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-  const pillWidth = ctx.measureText(pillText).width + 44;
-  const pillX = width - 60 - pillWidth;
+  const statusText = passed
+    ? input.metrics.wcagAAA
+      ? 'Pass · WCAG AAA'
+      : 'Pass · WCAG AA'
+    : 'Fail · Low Contrast';
 
-  ctx.fillStyle = passed ? 'rgba(16, 185, 129, 0.16)' : 'rgba(244, 63, 94, 0.18)';
+  ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+  const tagPaddingX = 14;
+  const dotRadius = 3.5;
+  const dotGap = 10;
+  const tagWidth =
+    tagPaddingX * 2 + dotRadius * 2 + dotGap + ctx.measureText(statusText).width;
+  const tagX = width - 60 - tagWidth;
+
+  ctx.fillStyle = '#18181B';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(pillX, 48, pillWidth, 40, 20);
+  ctx.roundRect(tagX, 48, tagWidth, 40, 6);
   ctx.fill();
-
-  ctx.strokeStyle = passed ? 'rgba(52, 211, 153, 0.55)' : 'rgba(251, 113, 133, 0.55)';
-  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.fillStyle = passed ? '#34d399' : '#fb7185';
-  ctx.fillText(pillText, pillX + 22, 74);
+  const dotX = tagX + tagPaddingX + dotRadius;
+  ctx.fillStyle = passed ? '#22C55E' : '#EF4444';
+  ctx.beginPath();
+  ctx.arc(dotX, 68, dotRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#E4E4E7';
+  ctx.fillText(statusText, dotX + dotRadius + dotGap, 74);
 
   // 3. Left Visual Preview Window (Wallpaper + Simulated Glass Panel)
   const previewX = 60;
@@ -82,7 +97,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   if (input.imageSource) {
     ctx.drawImage(input.imageSource, previewX, previewY, previewW, previewH);
   } else {
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#18181B';
     ctx.fillRect(previewX, previewY, previewW, previewH);
   }
 
@@ -116,10 +131,20 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   ctx.font = `${input.settings.fontWeight} 22px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
   ctx.fillText('Translucent Control Surface', cardX + 28, cardY + 62);
 
+  const subtitleLines = passed
+    ? [
+        'Legibility verified across dynamic backdrops',
+        'and macOS accessibility preferences.',
+      ]
+    : [
+        'Low-contrast legibility failure detected',
+        'over bright or mixed backdrops.',
+      ];
+
   ctx.globalAlpha = 0.85;
   ctx.font = `400 16px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
-  ctx.fillText('Legibility verified across dynamic backdrops', cardX + 28, cardY + 96);
-  ctx.fillText('and macOS accessibility preferences.', cardX + 28, cardY + 120);
+  ctx.fillText(subtitleLines[0], cardX + 28, cardY + 96);
+  ctx.fillText(subtitleLines[1], cardX + 28, cardY + 120);
   ctx.globalAlpha = 1;
   ctx.restore();
 
@@ -133,7 +158,7 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   ctx.restore();
 
   // Preview outer border
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(previewX, previewY, previewW, previewH, 22);
@@ -162,11 +187,11 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   });
 
   // Token summary box
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.fillStyle = '#18181B';
   ctx.beginPath();
-  ctx.roundRect(colX, 352, colW, 224, 18);
+  ctx.roundRect(colX, 352, colW, 224, 8);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -187,29 +212,37 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
 
   specs.forEach(([key, val], i) => {
     const rowY = 392 + i * 38;
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#71717A';
     ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
     ctx.fillText(key, colX + 22, rowY);
 
-    ctx.fillStyle = '#f1f5f9';
+    ctx.fillStyle = '#A1A1AA';
     ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
     const valWidth = ctx.measureText(val).width;
     ctx.fillText(val, colX + colW - 22 - valWidth, rowY);
   });
 
   // 5. Footer Watermark
-  ctx.fillStyle = '#64748b';
+  const attribution = 'Tested with GlassCheck — Open-Source Contrast Lab';
+  const siteUrl = 'glasscheckui.vercel.app';
+
+  ctx.fillStyle = '#A1A1AA';
   ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-  ctx.fillText(
-    'Tested with GlassCheck — Open-Source Liquid Glass Accessibility Lab',
-    60,
-    622
-  );
+  ctx.fillText(attribution, 60, 622);
+  ctx.fillText(siteUrl, width - 60 - ctx.measureText(siteUrl).width, 622);
 
   // Trigger instant PNG download
   const dataUrl = canvas.toDataURL('image/png');
+  const verdict = passed ? 'pass' : 'fail';
+  const worstRatio = Number.isFinite(input.metrics.worstCaseRatio)
+    ? input.metrics.worstCaseRatio.toFixed(2)
+    : 'unknown';
+  const fileName = `glasscheck-audit-${verdict}-${worstRatio}.png`
+    .toLowerCase()
+    .replace(/[^a-z0-9.-]/g, '');
+
   const link = document.createElement('a');
-  link.download = `glasscheck-audit-${Date.now()}.png`;
+  link.download = fileName;
   link.href = dataUrl;
   link.click();
 }
@@ -222,24 +255,24 @@ function drawMetricTile(
   h: number,
   tile: { label: string; value: string; status: string; pass: boolean }
 ): void {
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.fillStyle = '#18181B';
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 18);
+  ctx.roundRect(x, y, w, h, 8);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#71717A';
   ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
   ctx.fillText(tile.label, x + 22, y + 32);
 
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#FAFAFA';
   ctx.font = '700 34px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(tile.value, x + 22, y + 76);
 
-  ctx.fillStyle = tile.pass ? '#34d399' : '#fb7185';
+  ctx.fillStyle = tile.pass ? '#4ADE80' : '#F87171';
   ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
   const badgeW = ctx.measureText(tile.status).width;
   ctx.fillText(tile.status, x + w - 22 - badgeW, y + 72);

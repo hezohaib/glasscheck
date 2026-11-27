@@ -1,0 +1,30 @@
+---
+import App from '../App';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const softwareApplicationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'GlassCheck',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Web',
+  description:
+    'Pixel-level WCAG 2.1 and APCA contrast testing for backdrop-filter, frosted glass, and Liquid Glass interfaces.',
+  url: 'https://glasscheckui.vercel.app/',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
+---
+
+<BaseLayout isStudioApp={true}>
+  <script
+    slot="head"
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(softwareApplicationSchema)}
+  />
+  <App client:load />
+</BaseLayout>
