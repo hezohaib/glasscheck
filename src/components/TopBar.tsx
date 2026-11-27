@@ -20,7 +20,7 @@ export function TopBar({
   onDownloadAuditCard,
 }: TopBarProps) {
  return (
-    <header className="h-13 px-4 border-b border-white/10 bg-black/65 backdrop-blur-md flex items-center justify-between gap-4 select-none shrink-0">
+    <header className="min-h-13 py-2 sm:py-0 sm:h-13 px-2.5 sm:px-4 border-b border-white/10 bg-black/65 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4 select-none shrink-0">
       {/* Brand */}
       <div className="flex items-center gap-2 shrink-0">
         <Layers className="w-4 h-4 text-zinc-200" />
@@ -54,11 +54,11 @@ export function TopBar({
       </nav>
 
       {/* Clean Text Actions */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenGuide}
-          className="h-8 px-2.5 rounded-md text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          className="h-7 sm:h-8 px-2 sm:px-2.5 rounded-md text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
         >
           Guide
         </button>
@@ -66,15 +66,15 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenCodeModal}
-          className="uiverse-btn h-7 px-3.5 text-xs font-medium"
+          className="uiverse-btn h-7 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-medium"
         >
-          <span className="uiverse-btn-content">Export Code</span>
+          <span className="uiverse-btn-content">Export</span>
         </button>
 
         <button
           type="button"
           onClick={onDownloadAuditCard}
-          className="uiverse-btn h-7 px-3.5 text-xs font-semibold"
+          className="uiverse-btn h-7 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-semibold"
         >
           <span className="uiverse-btn-content">Audit PNG</span>
         </button>

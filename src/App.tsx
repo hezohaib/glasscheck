@@ -231,7 +231,7 @@ export function App() {
       {/* Interactive Liquid Glass Workbench Section */}
       <section
         id="lab"
-        className="scroll-mt-14 h-[84vh] min-h-[680px] max-h-[920px] flex flex-col lg:flex-row border-b border-zinc-900 overflow-hidden"
+        className="scroll-mt-14 h-auto lg:h-[84vh] lg:min-h-[680px] lg:max-h-[920px] flex flex-col lg:flex-row border-b border-zinc-900 overflow-visible lg:overflow-hidden"
       >
         <WorkbenchStage
           wallpapers={wallpapers}
