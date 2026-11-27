@@ -10,6 +10,10 @@ import {
   Music,
   ShieldAlert,
 } from 'lucide-react';
+import {
+  LiquidTabBar,
+  type LiquidTabItem,
+} from './LiquidTabBar';
 import type { ContrastMetrics, PreviewComponentType } from '../types/glass';
 
 interface TopBarProps {
@@ -57,6 +61,16 @@ const COMPONENT_TABS: Array<{
   },
 ];
 
+const COMPONENT_TAB_ITEMS: LiquidTabItem<PreviewComponentType>[] =
+  COMPONENT_TABS.map((tab) => {
+    const Icon = tab.icon;
+    return {
+      id: tab.id,
+      label: tab.shortLabel,
+      icon: <Icon className="h-3.5 w-3.5 shrink-0" />,
+    };
+  });
+
 export function TopBar({
   activeComponent,
   onSelectComponent,
@@ -72,7 +86,7 @@ export function TopBar({
   const overallPass = metrics.wcagAA && metrics.apcaPass;
 
   return (
-    <header className="sticky top-0 z-40 flex h-[52px] shrink-0 items-center gap-2 overflow-hidden border-b border-white/[0.08] bg-[#111113] px-2 text-zinc-100 sm:px-3 lg:gap-3">
+    <header className="sticky top-0 z-40 flex h-auto shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-white/[0.08] bg-[#111113] px-2 py-2 text-zinc-100 sm:px-3 lg:h-[52px] lg:flex-nowrap lg:gap-3 lg:py-0">
       {/* Brand */}
       <div className="flex min-w-0 shrink-0 items-center gap-2">
         <div className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-[#18181B]">
@@ -84,36 +98,23 @@ export function TopBar({
         <span className="text-sm font-semibold tracking-tight sm:hidden">GC</span>
       </div>
 
+      {/* Mobile component switcher */}
+      <div className="order-last w-full min-w-0 lg:hidden">
+        <LiquidTabBar
+          items={COMPONENT_TAB_ITEMS}
+          activeId={activeComponent}
+          onChange={onSelectComponent}
+        />
+      </div>
+
       {/* Desktop switcher + live telemetry */}
       <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-3">
-        <nav
-          aria-label="UI component"
-          className="hidden min-w-0 shrink-0 items-center gap-0.5 rounded-md border border-white/[0.08] bg-[#18181B] p-0.5 lg:flex"
-        >
-          {COMPONENT_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeComponent === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                title={tab.label}
-                aria-label={tab.label}
-                aria-pressed={active}
-                onClick={() => onSelectComponent(tab.id)}
-                className={`flex h-7 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#27272A] text-white'
-                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="2xl:hidden">{tab.shortLabel}</span>
-                <span className="hidden 2xl:inline">{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <LiquidTabBar
+          items={COMPONENT_TAB_ITEMS}
+          activeId={activeComponent}
+          onChange={onSelectComponent}
+          className="hidden min-w-0 shrink-0 lg:flex lg:w-auto lg:[&>button]:flex-none"
+        />
 
         <div className="hidden min-w-0 flex-1 items-center justify-center gap-1.5 lg:flex">
           <div className="flex h-8 min-w-0 items-center rounded-md border border-white/[0.08] bg-[#18181B] px-1.5">

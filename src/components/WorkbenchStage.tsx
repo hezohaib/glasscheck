@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Bell,
   Columns2,
-  Compass,
   GripHorizontal,
   ImagePlus,
-  LayoutGrid,
   MoveVertical,
-  Music,
 } from 'lucide-react';
 import type {
   AccessibilityOverrides,
@@ -35,7 +31,6 @@ interface WorkbenchStageProps {
   a11y: AccessibilityOverrides;
   metrics: ContrastMetrics;
   activeComponent: PreviewComponentType;
-  onSelectComponent: (comp: PreviewComponentType) => void;
   onAutoFix: () => void;
   compareSplit: boolean;
   onToggleCompareSplit: () => void;
@@ -45,38 +40,6 @@ interface WorkbenchStageProps {
   onScrollOffsetChange: (offset: number) => void;
   onRegionChange: (region: SampleRegion) => void;
 }
-
-const COMPONENT_TABS: Array<{
-  id: PreviewComponentType;
-  label: string;
-  shortLabel: string;
-  icon: typeof LayoutGrid;
-}> = [
-  {
-    id: 'control-center',
-    label: 'Control Center',
-    shortLabel: 'Control',
-    icon: LayoutGrid,
-  },
-  {
-    id: 'navbar',
-    label: 'Floating Navbar',
-    shortLabel: 'Navbar',
-    icon: Compass,
-  },
-  {
-    id: 'music-player',
-    label: 'Music Widget',
-    shortLabel: 'Music',
-    icon: Music,
-  },
-  {
-    id: 'notifications',
-    label: 'Notifications',
-    shortLabel: 'Alerts',
-    icon: Bell,
-  },
-];
 
 export function WorkbenchStage({
   wallpapers,
@@ -88,7 +51,6 @@ export function WorkbenchStage({
   a11y,
   metrics,
   activeComponent,
-  onSelectComponent,
   onAutoFix,
   compareSplit,
   onToggleCompareSplit,
@@ -252,37 +214,9 @@ export function WorkbenchStage({
 
   return (
     <main className="relative flex min-h-[55vh] flex-1 flex-col overflow-hidden bg-[#09090B] text-zinc-100 lg:min-h-0">
-      {/* Mobile component switcher, telemetry, and tools directly above the canvas */}
+      {/* Mobile telemetry and tools directly above the canvas */}
       <div className="shrink-0 border-b border-white/[0.08] bg-[#0D0D0F] px-2 py-2 lg:hidden">
-        <nav
-          aria-label="UI component"
-          className="flex w-full items-center gap-1 overflow-x-auto rounded-md border border-white/[0.08] bg-[#18181B] p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {COMPONENT_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeComponent === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                title={tab.label}
-                aria-label={tab.label}
-                aria-pressed={active}
-                onClick={() => onSelectComponent(tab.id)}
-                className={`flex h-7 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#27272A] text-white'
-                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="mt-2 flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <div className="flex h-8 min-w-0 flex-1 items-center rounded-md border border-white/[0.08] bg-[#18181B] px-2">
             <div className="flex min-w-0 items-center gap-1">
               <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-500">

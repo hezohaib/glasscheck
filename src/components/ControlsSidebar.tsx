@@ -98,7 +98,7 @@ export function ControlsSidebar({
   return (
     <aside className="w-full shrink-0 overflow-y-auto border-t border-white/[0.08] bg-[#111113] text-zinc-100 lg:w-[320px] lg:border-t-0 lg:border-l">
       {/* Mobile-only inspector tabs */}
-      <div className="sticky top-[52px] z-20 flex gap-1 border-b border-white/[0.08] bg-[#111113] p-2 lg:hidden">
+      <div className="sticky top-[93px] z-20 flex gap-1 border-b border-white/[0.08] bg-[#111113] p-2 lg:hidden">
         {MOBILE_TABS.map((tab) => {
           const active = mobileTab === tab.id;
           return (

@@ -311,7 +311,6 @@ export function App() {
           a11y={a11y}
           metrics={metrics}
           activeComponent={activeComponent}
-          onSelectComponent={setActiveComponent}
           onAutoFix={handleAutoFix}
           compareSplit={compareSplit}
           onToggleCompareSplit={toggleCompareSplit}
