@@ -247,7 +247,7 @@ export function ControlsSidebar({
     <aside
       ref={sidebarRef}
       style={{ contain: 'layout style' }}
-      className="p-dark-mode w-full shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-none border-t border-white/[0.08] bg-[#111113] text-zinc-100 lg:w-[320px] lg:border-t-0 lg:border-l"
+      className="p-dark-mode w-full shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-none border-t border-white/[0.08] bg-[#111113] text-zinc-100 lg:w-[320px] lg:border-t-0 lg:border-l lg:pt-4"
     >
       {/* Mobile-only inspector tabs */}
       <div className="border-b border-white/[0.08] bg-[#111113] px-4 py-2.5 lg:hidden">
@@ -441,6 +441,8 @@ export function ControlsSidebar({
               <SectionLabel>macOS Accessibility</SectionLabel>
               <button
                 type="button"
+                aria-label={a11y.colorScheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                title={a11y.colorScheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 onClick={() => {
                   const nextScheme =
                     a11y.colorScheme === 'dark' ? 'light' : 'dark';
@@ -449,18 +451,12 @@ export function ControlsSidebar({
                     textColor: nextScheme === 'light' ? '#000000' : '#fafafa',
                   });
                 }}
-                className="flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-[#202024]"
+                className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-transparent border-0 text-white/55 hover:bg-white/[0.12] hover:text-white active:bg-white/[0.18] active:scale-95 transition-all duration-150 cursor-pointer"
               >
                 {a11y.colorScheme === 'dark' ? (
-                  <>
-                    <Moon className="h-3 w-3" />
-                    <span>Dark Mode</span>
-                  </>
+                  <Moon className="w-[15px] h-[15px]" strokeWidth={1.7} fill="none" stroke="currentColor" />
                 ) : (
-                  <>
-                    <Sun className="h-3 w-3" />
-                    <span>Light Mode</span>
-                  </>
+                  <Sun className="w-[15px] h-[15px]" strokeWidth={1.7} fill="none" stroke="currentColor" />
                 )}
               </button>
             </div>
