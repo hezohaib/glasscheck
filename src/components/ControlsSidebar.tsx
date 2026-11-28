@@ -444,6 +444,9 @@ function GlassTintWell({
   // Anchor the native picker at the card's left edge so Chromium/Brave on
   // Linux opens it fully inside the viewport instead of clipping on the right.
   const openTintPicker = () => {
+    // Mobile taps hit the native input layered over the swatch; never fall
+    // back to programmatic click/showPicker below the desktop breakpoint.
+    if (window.matchMedia?.('(min-width: 1024px)').matches === false) return;
     const input = tintColorInputRef.current;
     if (!input) return;
     try {
@@ -552,33 +555,45 @@ function GlassTintWell({
             );
           })}
 
-          <button
+          <div
             ref={(node) => {
               slotRefs.current[TINT_SWATCHES.length] = node;
             }}
-            type="button"
-            onClick={openTintPicker}
-            aria-label="Custom glass tint color"
-            className={`relative z-10 aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+            className={`group relative z-10 aspect-square w-full min-w-0 ${
               customActive ? 'scale-[1.04]' : ''
             }`}
           >
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 rounded-[8px]"
-              style={{
-                background:
-                  'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
-              }}
+            <button
+              type="button"
+              onClick={openTintPicker}
+              aria-label="Custom glass tint color"
+              className="relative z-10 h-full w-full cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] group-active:scale-[0.94] motion-reduce:transition-none"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 rounded-[8px]"
+                style={{
+                  background:
+                    'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
+                }}
+              />
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-150 motion-reduce:transition-none ${
+                  customActive ? 'scale-100' : 'scale-0'
+                }`}
+                style={{ backgroundColor: value }}
+              />
+            </button>
+            <input
+              type="color"
+              value={value}
+              onChange={(event) => onChangeColor(event.currentTarget.value)}
+              onInput={(event) => onChangeColor(event.currentTarget.value)}
+              aria-label="Custom glass tint color picker"
+              className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0 lg:hidden"
             />
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-150 motion-reduce:transition-none ${
-                customActive ? 'scale-100' : 'scale-0'
-              }`}
-              style={{ backgroundColor: value }}
-            />
-          </button>
+          </div>
         </div>
 
         <div className="relative mt-2 h-[3px] w-full" aria-hidden="true">
@@ -623,6 +638,9 @@ function TextColorWell({
 
   // Keep the native picker away from the right edge of the viewport.
   const openTextPicker = () => {
+    // Mobile taps hit the native input layered over the swatch; never fall
+    // back to programmatic click/showPicker below the desktop breakpoint.
+    if (window.matchMedia?.('(min-width: 1024px)').matches === false) return;
     const input = textColorInputRef.current;
     if (!input) return;
     try {
@@ -731,33 +749,45 @@ function TextColorWell({
           );
         })}
 
-        <button
+        <div
           ref={(node) => {
             slotRefs.current[TEXT_SWATCHES.length] = node;
           }}
-          type="button"
-          onClick={openTextPicker}
-          aria-label="Custom text color"
-          className={`relative z-10 aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+          className={`group relative z-10 aspect-square w-full min-w-0 ${
             customActive ? 'scale-[1.04]' : ''
           }`}
         >
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 rounded-[8px]"
-            style={{
-              background:
-                'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
-            }}
+          <button
+            type="button"
+            onClick={openTextPicker}
+            aria-label="Custom text color"
+            className="relative z-10 h-full w-full cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] group-active:scale-[0.94] motion-reduce:transition-none"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 rounded-[8px]"
+              style={{
+                background:
+                  'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-150 motion-reduce:transition-none ${
+                customActive ? 'scale-100' : 'scale-0'
+              }`}
+              style={{ backgroundColor: value }}
+            />
+          </button>
+          <input
+            type="color"
+            value={value}
+            onChange={(event) => onChangeColor(event.currentTarget.value)}
+            onInput={(event) => onChangeColor(event.currentTarget.value)}
+            aria-label="Custom text color picker"
+            className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0 lg:hidden"
           />
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.55)] transition-transform duration-150 motion-reduce:transition-none ${
-              customActive ? 'scale-100' : 'scale-0'
-            }`}
-            style={{ backgroundColor: value }}
-          />
-        </button>
+        </div>
       </div>
 
       <div className="relative mt-2 h-[3px] w-full" aria-hidden="true">
