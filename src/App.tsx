@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CodeExportModal } from './components/CodeExportModal';
+import { CodeExportModal, parseShareParams } from './components/CodeExportModal';
 import { ControlsSidebar } from './components/ControlsSidebar';
-import { DocsModal } from './components/DocsModal';
 import { TopBar } from './components/TopBar';
 import { WorkbenchStage } from './components/WorkbenchStage';
 import { BUILTIN_WALLPAPERS, GLASS_PRESETS } from './data/presets';
@@ -41,23 +40,58 @@ const PENDING_METRICS: ContrastMetrics = {
 /** Canvas sampling is expensive; cap it during continuous range-slider drags. */
 const SAMPLING_THROTTLE_MS = 70;
 
+/** Settings reach React at most this often during a drag; live paint is DOM-only. */
+const SLIDER_COMMIT_THROTTLE_MS = 120;
+
+const DEFAULT_SETTINGS = GLASS_PRESETS[0].settings;
+const DEFAULT_COMPONENT: PreviewComponentType = 'control-center';
+
+function getInitialShareState(): {
+  settings: GlassSettings;
+  activeComponent: PreviewComponentType;
+} {
+  if (typeof window === 'undefined') {
+    return { settings: DEFAULT_SETTINGS, activeComponent: DEFAULT_COMPONENT };
+  }
+
+  try {
+    const parsed = parseShareParams(window.location.search);
+    if (!parsed) {
+      return { settings: DEFAULT_SETTINGS, activeComponent: DEFAULT_COMPONENT };
+    }
+    return {
+      settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
+      activeComponent: parsed.activeComponent ?? DEFAULT_COMPONENT,
+    };
+  } catch {
+    return { settings: DEFAULT_SETTINGS, activeComponent: DEFAULT_COMPONENT };
+  }
+}
+
 export function App() {
+  const [initialShareState] = useState(getInitialShareState);
   const [settings, setSettings] = useState<GlassSettings>(
-    GLASS_PRESETS[0].settings
+    initialShareState.settings
   );
   const [baselineSettings, setBaselineSettings] = useState<GlassSettings>(
-    GLASS_PRESETS[0].settings
+    initialShareState.settings
   );
   // Pre-Auto-Fix settings are kept only until the user changes a setting or
   // preset, so undo can never discard newer manual work.
   const [autoFixSnapshot, setAutoFixSnapshot] = useState<GlassSettings | null>(
     null
   );
-  const [activePresetId, setActivePresetId] = useState<PresetId | null>(
-    GLASS_PRESETS[0].id
+  const [activePresetId, setActivePresetId] = useState<PresetId | null>(() => {
+    const match = GLASS_PRESETS.find(
+      (preset) =>
+        JSON.stringify(preset.settings) ===
+        JSON.stringify(initialShareState.settings)
+    );
+    return match?.id ?? null;
+  });
+  const [activeComponent, setActiveComponent] = useState<PreviewComponentType>(
+    initialShareState.activeComponent
   );
-  const [activeComponent, setActiveComponent] =
-    useState<PreviewComponentType>('control-center');
 
   const [a11y, setA11y] = useState<AccessibilityOverrides>({
     colorScheme: 'dark',
@@ -87,13 +121,19 @@ export function App() {
 
   const [compareSplit, setCompareSplit] = useState(false);
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
+
+  // Shared by the sidebar (imperative drag writes) and the stage (declarative
+  // defaults). CSS custom properties live on this node and inherit into the
+  // glass card, so the heaviest sliders never need a React render per tick.
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   // Telemetry is sampled outside render so touch drags never block visual updates.
   const [metrics, setMetrics] = useState<ContrastMetrics>(PENDING_METRICS);
   const lastSampleTimeRef = useRef(0);
   const throttleTimerRef = useRef<number | null>(null);
   const commitFrameRef = useRef<number | null>(null);
+  const pendingSliderPatchRef = useRef<Partial<GlassSettings> | null>(null);
+  const sliderCommitTimerRef = useRef<number | null>(null);
 
   // Latest sampling inputs are refreshed in the effect below, so any delayed
   // throttled commit always samples the final values.
@@ -130,9 +170,50 @@ export function App() {
     }, SAMPLING_THROTTLE_MS - elapsed);
   }, [sampleNow]);
 
-  // Slider release/key commit: cancel any pending throttle tick and sample
-  // the final value on the next frame (after React has committed it).
+  const applySliderPatch = useCallback(() => {
+    const patch = pendingSliderPatchRef.current;
+    pendingSliderPatchRef.current = null;
+    if (!patch) return;
+    setSettings((prev) => ({ ...prev, ...patch }));
+    setActivePresetId(null);
+    setAutoFixSnapshot(null);
+    customSnapshotRef.current = null;
+  }, []);
+
+  /**
+   * Slider ticks never call setState directly. The sidebar paints the glass
+   * through --gc-* variables in its own rAF; this only keeps the sampler's
+   * inputs fresh and commits to React on a light throttle (WCAG/APCA readout).
+   */
+  const handleSliderChange = useCallback(
+    (patch: Partial<GlassSettings>) => {
+      pendingSliderPatchRef.current = {
+        ...pendingSliderPatchRef.current,
+        ...patch,
+      };
+      // Sampling runs outside render; keep its inputs at the newest tick so
+      // the release sample can never read a frame-old value.
+      sampleInputRef.current = {
+        ...sampleInputRef.current,
+        settings: { ...sampleInputRef.current.settings, ...patch },
+      };
+      if (sliderCommitTimerRef.current !== null) return;
+      sliderCommitTimerRef.current = window.setTimeout(() => {
+        sliderCommitTimerRef.current = null;
+        applySliderPatch();
+      }, SLIDER_COMMIT_THROTTLE_MS);
+    },
+    [applySliderPatch]
+  );
+
+  // Slider release/key commit: flush the newest value synchronously, cancel
+  // any pending throttle tick, then sample the final value next frame.
   const commitSampling = useCallback(() => {
+    if (sliderCommitTimerRef.current !== null) {
+      window.clearTimeout(sliderCommitTimerRef.current);
+      sliderCommitTimerRef.current = null;
+    }
+    applySliderPatch();
     if (throttleTimerRef.current !== null) {
       window.clearTimeout(throttleTimerRef.current);
       throttleTimerRef.current = null;
@@ -145,7 +226,7 @@ export function App() {
       lastSampleTimeRef.current = performance.now();
       sampleNow();
     });
-  }, [sampleNow]);
+  }, [sampleNow, applySliderPatch]);
 
   useEffect(() => {
     sampleInputRef.current = {
@@ -179,6 +260,9 @@ export function App() {
       }
       if (commitFrameRef.current !== null) {
         cancelAnimationFrame(commitFrameRef.current);
+      }
+      if (sliderCommitTimerRef.current !== null) {
+        window.clearTimeout(sliderCommitTimerRef.current);
       }
     };
   }, []);
@@ -339,16 +423,12 @@ export function App() {
         onAutoFix={handleAutoFix}
         canUndoAutoFix={autoFixSnapshot !== null}
         onUndoAutoFix={handleUndoAutoFix}
-        compareSplit={compareSplit}
-        onToggleCompareSplit={toggleCompareSplit}
-        includeScrollingText={includeScrollingText}
-        onToggleScrollingText={setIncludeScrollingText}
-        onOpenGuide={() => setIsGuideOpen(true)}
         onOpenExport={() => setIsCodeModalOpen(true)}
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <WorkbenchStage
+          stageRef={stageRef}
           wallpapers={wallpapers}
           activeWallpaper={activeWallpaper}
           onSelectWallpaper={setActiveWallpaper}
@@ -371,12 +451,14 @@ export function App() {
         />
 
         <ControlsSidebar
+          stageRef={stageRef}
           presets={GLASS_PRESETS}
           activePresetId={activePresetId}
           onSelectPreset={handleSelectPreset}
           settings={settings}
           a11y={a11y}
           onChangeSettings={handleChangeSettings}
+          onSliderChange={handleSliderChange}
           onChangeA11y={handleChangeA11y}
           onCommitSampling={commitSampling}
         />
@@ -385,11 +467,10 @@ export function App() {
       <CodeExportModal
         isOpen={isCodeModalOpen}
         settings={settings}
+        activeComponent={activeComponent}
         onClose={() => setIsCodeModalOpen(false)}
         onDownloadAuditCard={handleDownloadAuditCard}
       />
-
-      <DocsModal isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
     </div>
   );
 }

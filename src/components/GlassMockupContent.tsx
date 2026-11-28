@@ -37,13 +37,15 @@ export function GlassMockupContent({
   const subtleBorder = `1px solid rgba(${textRgb.r}, ${textRgb.g}, ${textRgb.b}, 0.18)`;
   const activePillBg = `rgba(${textRgb.r}, ${textRgb.g}, ${textRgb.b}, 0.22)`;
 
+  // fallbacks keep server/first renders identical; the stage owns these vars
+  // during a slider drag so text geometry can update without a React render.
   const titleStyle = {
-    fontSize: `${settings.fontSize}px`,
+    fontSize: `var(--gc-font-size, ${settings.fontSize}px)`,
     fontWeight: settings.fontWeight,
   };
 
   const bodyStyle = {
-    fontSize: `${Math.max(12, settings.fontSize - 2)}px`,
+    fontSize: `max(12px, calc(var(--gc-font-size, ${settings.fontSize}px) - 2px))`,
   };
 
   // Applied at each mockup root so secondary labels inherit the selected weight.
@@ -54,7 +56,7 @@ export function GlassMockupContent({
       <div
         style={{
           ...previewWeightStyle,
-          borderRadius: `${innerRadius}px`,
+          borderRadius: `var(--gc-inner-radius, ${innerRadius}px)`,
           border: subtleBorder,
         }}
         className="px-3.5 py-2.5 flex items-center justify-between gap-4"
@@ -89,7 +91,7 @@ export function GlassMockupContent({
       <div
         style={{
           ...previewWeightStyle,
-          borderRadius: `${innerRadius}px`,
+          borderRadius: `var(--gc-inner-radius, ${innerRadius}px)`,
           border: subtleBorder,
         }}
         className="p-3.5 space-y-3"
@@ -176,7 +178,7 @@ export function GlassMockupContent({
           <div
             key={item.title}
             style={{
-              borderRadius: `${innerRadius}px`,
+              borderRadius: `var(--gc-inner-radius, ${innerRadius}px)`,
               backgroundColor: subtleBg,
               border: subtleBorder,
             }}
@@ -209,7 +211,7 @@ export function GlassMockupContent({
         {/* Connectivity Tile */}
         <div
           style={{
-            borderRadius: `${innerRadius}px`,
+            borderRadius: `var(--gc-inner-radius, ${innerRadius}px)`,
             backgroundColor: subtleBg,
             border: subtleBorder,
           }}
@@ -267,7 +269,7 @@ export function GlassMockupContent({
         {/* Display & Sound Sliders Tile */}
         <div
           style={{
-            borderRadius: `${innerRadius}px`,
+            borderRadius: `var(--gc-inner-radius, ${innerRadius}px)`,
             backgroundColor: subtleBg,
             border: subtleBorder,
           }}
@@ -318,7 +320,7 @@ export function GlassMockupContent({
       {/* Bottom Finder Dock Strip */}
       <div
         style={{
-          borderRadius: `${innerRadius}px`,
+          borderRadius: `var(--gc-inner-radius, ${innerRadius}px)`,
           backgroundColor: subtleBg,
           border: subtleBorder,
         }}

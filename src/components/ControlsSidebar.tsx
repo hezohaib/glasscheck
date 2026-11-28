@@ -1,5 +1,14 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, Moon, Sun } from 'lucide-react';
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
+import { Moon, Sun } from 'lucide-react';
 import type {
   AccessibilityOverrides,
   FontWeightOption,
@@ -7,6 +16,7 @@ import type {
   GlassSettings,
 } from '../types/glass';
 import { getConcentricInnerRadius } from '../utils/codeGenerator';
+import { applyGlassVars } from '../utils/liveGlassVars';
 
 type PresetId = GlassPreset['id'];
 
@@ -16,12 +26,15 @@ type PuppertinoWindow = Window & {
 };
 
 interface ControlsSidebarProps {
+  /** Stage node that owns the --gc-* variables the preview reads. */
+  stageRef: RefObject<HTMLDivElement | null>;
   presets: GlassPreset[];
   activePresetId: PresetId | null;
   onSelectPreset: (preset: GlassPreset | null) => void;
   settings: GlassSettings;
   a11y: AccessibilityOverrides;
   onChangeSettings: (patch: Partial<GlassSettings>) => void;
+  onSliderChange: (patch: Partial<GlassSettings>) => void;
   onChangeA11y: (patch: Partial<AccessibilityOverrides>) => void;
   onCommitSampling: () => void;
 }
@@ -52,13 +65,20 @@ const FONT_WEIGHTS: Array<{ label: string; value: FontWeightOption }> = [
 
 const HEX_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
+// Stable transforms keep the zero-rerender slider rows memoized. Font Size
+// glides in fine steps but only ever commits a whole pixel to GlassSettings.
+const identityValue = (value: number) => value;
+const roundWholeValue = (value: number) => Math.round(value);
+
 export function ControlsSidebar({
+  stageRef,
   presets,
   activePresetId,
   onSelectPreset,
   settings,
   a11y,
   onChangeSettings,
+  onSliderChange,
   onChangeA11y,
   onCommitSampling,
 }: ControlsSidebarProps) {
@@ -115,6 +135,97 @@ export function ControlsSidebar({
     settings.outerRadius,
     settings.padding
   );
+  const innerRadiusRef = useRef<HTMLSpanElement | null>(null);
+
+  // Latest values for imperative drag writes. React commits catch up on a
+  // light throttle, but the visual update must never wait for a render.
+  const liveSettingsRef = useRef(settings);
+  const a11yRef = useRef(a11y);
+  useEffect(() => {
+    liveSettingsRef.current = settings;
+  }, [settings]);
+  useEffect(() => {
+    a11yRef.current = a11y;
+  }, [a11y]);
+
+  const applyLiveSetting = useCallback(
+    (patch: Partial<GlassSettings>) => {
+      liveSettingsRef.current = { ...liveSettingsRef.current, ...patch };
+      const stage = stageRef.current;
+      if (!stage) return;
+      applyGlassVars(stage, liveSettingsRef.current, a11yRef.current);
+
+      if ('outerRadius' in patch || 'padding' in patch) {
+        const nextInner = getConcentricInnerRadius(
+          liveSettingsRef.current.outerRadius,
+          liveSettingsRef.current.padding
+        );
+        const node = innerRadiusRef.current?.firstChild;
+        if (node) node.nodeValue = `${nextInner}px`;
+      }
+    },
+    [stageRef]
+  );
+
+  const liveBlur = useCallback(
+    (v: number) => applyLiveSetting({ blur: v }),
+    [applyLiveSetting]
+  );
+  const liveTintOpacity = useCallback(
+    (v: number) => applyLiveSetting({ tintOpacity: v / 100 }),
+    [applyLiveSetting]
+  );
+  const liveSaturation = useCallback(
+    (v: number) => applyLiveSetting({ saturation: v }),
+    [applyLiveSetting]
+  );
+  const liveBorderOpacity = useCallback(
+    (v: number) => applyLiveSetting({ borderOpacity: v / 100 }),
+    [applyLiveSetting]
+  );
+  const liveFontSize = useCallback(
+    (v: number) => applyLiveSetting({ fontSize: v }),
+    [applyLiveSetting]
+  );
+  const liveOuterRadius = useCallback(
+    (v: number) => applyLiveSetting({ outerRadius: v }),
+    [applyLiveSetting]
+  );
+  const livePadding = useCallback(
+    (v: number) => applyLiveSetting({ padding: v }),
+    [applyLiveSetting]
+  );
+
+  // Stable identities keep memoized sibling rows out of the drag path: only
+  // the row whose value actually changed has to re-render.
+  const setBlur = useCallback(
+    (blur: number) => onSliderChange({ blur }),
+    [onSliderChange]
+  );
+  const setTintOpacity = useCallback(
+    (pct: number) => onSliderChange({ tintOpacity: pct / 100 }),
+    [onSliderChange]
+  );
+  const setSaturation = useCallback(
+    (saturation: number) => onSliderChange({ saturation }),
+    [onSliderChange]
+  );
+  const setBorderOpacity = useCallback(
+    (pct: number) => onSliderChange({ borderOpacity: pct / 100 }),
+    [onSliderChange]
+  );
+  const setFontSize = useCallback(
+    (fontSize: number) => onSliderChange({ fontSize }),
+    [onSliderChange]
+  );
+  const setOuterRadius = useCallback(
+    (outerRadius: number) => onSliderChange({ outerRadius }),
+    [onSliderChange]
+  );
+  const setPadding = useCallback(
+    (padding: number) => onSliderChange({ padding }),
+    [onSliderChange]
+  );
 
   const commitHex = (raw: string, key: 'tintColor' | 'textColor') => {
     const normalized = raw.trim().startsWith('#')
@@ -135,6 +246,7 @@ export function ControlsSidebar({
   return (
     <aside
       ref={sidebarRef}
+      style={{ contain: 'layout style' }}
       className="p-dark-mode w-full shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-none border-t border-white/[0.08] bg-[#111113] text-zinc-100 lg:w-[320px] lg:border-t-0 lg:border-l"
     >
       {/* Mobile-only inspector tabs */}
@@ -181,7 +293,8 @@ export function ControlsSidebar({
               max={40}
               step={1}
               unit="px"
-              onChange={(blur) => onChangeSettings({ blur })}
+              onChange={setBlur}
+              onLiveValue={liveBlur}
               onCommit={onCommitSampling}
             />
 
@@ -192,18 +305,20 @@ export function ControlsSidebar({
               max={95}
               step={1}
               unit="%"
-              onChange={(pct) => onChangeSettings({ tintOpacity: pct / 100 })}
+              onChange={setTintOpacity}
+              onLiveValue={liveTintOpacity}
               onCommit={onCommitSampling}
             />
 
-            <SliderRow
+            <JitterFreeSliderRow
               label="Backdrop Saturation"
               value={settings.saturation}
               min={100}
               max={200}
-              step={5}
+              step={1}
               unit="%"
-              onChange={(saturation) => onChangeSettings({ saturation })}
+              onLiveValue={liveSaturation}
+              onCommitValue={setSaturation}
               onCommit={onCommitSampling}
             />
 
@@ -214,7 +329,8 @@ export function ControlsSidebar({
               max={100}
               step={1}
               unit="%"
-              onChange={(pct) => onChangeSettings({ borderOpacity: pct / 100 })}
+              onChange={setBorderOpacity}
+              onLiveValue={liveBorderOpacity}
               onCommit={onCommitSampling}
             />
 
@@ -231,89 +347,87 @@ export function ControlsSidebar({
 
           <Divider className="mt-5 mb-4 lg:hidden" />
 
-          {/* Advanced controls retained without changing their math or callbacks */}
-          <details
-            open
-            className="group lg:mt-1 lg:border-t lg:border-white/[0.08] lg:pt-6"
-          >
-            <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 [&::-webkit-details-marker]:hidden">
-              Typography &amp; Geometry
-              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-            </summary>
+          {/* Typography and concentric geometry controls */}
+          <div className="space-y-5 lg:mt-1 lg:space-y-4 lg:border-t lg:border-white/[0.08] lg:pt-6">
+            {/* Foreground Text */}
+            <section className="space-y-3">
+              <SectionLabel>Foreground Text</SectionLabel>
 
-            <div className="mt-4 space-y-5 lg:space-y-4">
-              {/* Foreground Text */}
-              <section className="space-y-3">
-                <SectionLabel>Foreground Text</SectionLabel>
-
-                <div className="relative rounded-2xl bg-[#2C2C2E] p-3 ring-1 ring-white/[0.06]">
-                  <TextColorWell
-                    value={settings.textColor}
-                    inputValue={textInputValue}
-                    onInputChange={(value) =>
-                      setTextDraft({ value, source: settings.textColor })
-                    }
-                    onCommit={() => commitHex(textInputValue, 'textColor')}
-                    onChangeColor={(hex) => onChangeSettings({ textColor: hex })}
-                  />
-
-                  <div className="my-3 h-px bg-white/[0.08]" />
-
-                  <SliderRow
-                    label="Font Size"
-                    value={settings.fontSize}
-                    min={13}
-                    max={24}
-                    step={1}
-                    unit="px"
-                    onChange={(fontSize) => onChangeSettings({ fontSize })}
-                    onCommit={onCommitSampling}
-                  />
-
-                  <div className="my-3 h-px bg-white/[0.08]" />
-
-                  <FontWeightSegmented
-                    value={settings.fontWeight}
-                    onChange={(fontWeight) => onChangeSettings({ fontWeight })}
-                  />
-                </div>
-              </section>
-
-              <Divider className="mt-5 mb-4 lg:mt-4 lg:mb-4" />
-
-              {/* Concentric Radius */}
-              <section className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <SectionLabel>Concentric Radius</SectionLabel>
-                  <span className="rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-300">
-                    Inner: {innerRadius}px
-                  </span>
-                </div>
-
-                <SliderRow
-                  label="Outer Radius"
-                  value={settings.outerRadius}
-                  min={8}
-                  max={40}
-                  step={1}
-                  unit="px"
-                  onChange={(outerRadius) => onChangeSettings({ outerRadius })}
-                  onCommit={onCommitSampling}
+              <div className="relative rounded-2xl bg-[#2C2C2E] p-3 ring-1 ring-white/[0.06]">
+                <TextColorWell
+                  value={settings.textColor}
+                  inputValue={textInputValue}
+                  onInputChange={(value) =>
+                    setTextDraft({ value, source: settings.textColor })
+                  }
+                  onCommit={() => commitHex(textInputValue, 'textColor')}
+                  onChangeColor={(hex) => onChangeSettings({ textColor: hex })}
                 />
 
-                <SliderRow
-                  label="Container Padding"
-                  value={settings.padding}
-                  min={8}
-                  max={32}
-                  step={1}
+                <div className="my-3 h-px bg-white/[0.08]" />
+
+                <JitterFreeSliderRow
+                  label="Font Size"
+                  value={settings.fontSize}
+                  min={13}
+                  max={24}
+                  step={0.1}
                   unit="px"
-                  onChange={(padding) => onChangeSettings({ padding })}
+                  onLiveValue={liveFontSize}
+                  onCommitValue={setFontSize}
                   onCommit={onCommitSampling}
+                  formatValue={roundWholeValue}
+                  commitValue={roundWholeValue}
                 />
-              </section>
-            </div>
-          </details>
+
+                <div className="my-3 h-px bg-white/[0.08]" />
+
+                <FontWeightSegmented
+                  value={settings.fontWeight}
+                  onChange={(fontWeight) => onChangeSettings({ fontWeight })}
+                />
+              </div>
+            </section>
+
+            <Divider className="mt-5 mb-4 lg:mt-4 lg:mb-4" />
+
+            {/* Concentric Radius */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <SectionLabel>Concentric Radius</SectionLabel>
+                <span className="rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-300">
+                  Inner:{' '}
+                  <span ref={innerRadiusRef}>{`${innerRadius}px`}</span>
+                </span>
+              </div>
+
+              <SliderRow
+                label="Outer Radius"
+                value={settings.outerRadius}
+                min={8}
+                max={40}
+                step={1}
+                unit="px"
+                onChange={setOuterRadius}
+                onLiveValue={liveOuterRadius}
+                onCommit={onCommitSampling}
+              />
+
+              <JitterFreeSliderRow
+                label="Container Padding"
+                value={settings.padding}
+                min={8}
+                max={32}
+                step={0.25}
+                unit="px"
+                onLiveValue={livePadding}
+                onCommitValue={setPadding}
+                onCommit={onCommitSampling}
+                formatValue={roundWholeValue}
+                commitValue={roundWholeValue}
+              />
+            </section>
+          </div>
 
           <Divider className="mt-5 mb-4 lg:hidden" />
         </div>
@@ -990,11 +1104,212 @@ interface SliderRowProps {
   max: number;
   step: number;
   unit: string;
+  /** Throttled React-state commit + sampler input update. */
   onChange: (val: number) => void;
+  /** Zero-render DOM write of the matching --gc-* variables. */
+  onLiveValue?: (val: number) => void;
   onCommit: () => void;
 }
 
-function SliderRow({
+/** Puppertino's fill geometry: keep the accent edge under the thumb center. */
+function sliderFill(value: number, min: number, max: number) {
+  const ratio = max === min ? 0 : (value - min) / (max - min);
+  return {
+    ratio,
+    fill: `calc(var(--p-slider-thumb-w) / 2 + ${ratio} * (100% - var(--p-slider-thumb-w)))`,
+  };
+}
+
+function sliderFillStyle(
+  value: number,
+  min: number,
+  max: number
+): React.CSSProperties {
+  const { ratio, fill } = sliderFill(value, min, max);
+  return {
+    '--p-slider-fill': fill,
+    '--p-slider-ratio': ratio,
+  } as React.CSSProperties;
+}
+
+function paintSliderFill(
+  input: HTMLInputElement,
+  value: number,
+  min: number,
+  max: number
+) {
+  const { ratio, fill } = sliderFill(value, min, max);
+  input.style.setProperty('--p-slider-ratio', String(ratio));
+  input.style.setProperty('--p-slider-fill', fill);
+}
+
+interface JitterFreeSliderRowProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  /** DOM-only write of the matching --gc-* variable during a drag. */
+  onLiveValue: (val: number) => void;
+  /** React state commit, called once when the drag/release ends. */
+  onCommitValue: (val: number) => void;
+  onCommit: () => void;
+  /** Live readout transform (Font Size rounds to whole px while gliding). */
+  formatValue?: (val: number) => number;
+  /** Final value written to React state on release. */
+  commitValue?: (val: number) => number;
+}
+
+/**
+ * Zero-rerender range row used by Backdrop Saturation and Font Size. Every
+ * input tick is painted straight to the DOM in one frame; React state and the
+ * canvas sampler are only touched once, on release. The same handler covers
+ * desktop pointer drags and mobile touch drags.
+ */
+const JitterFreeSliderRow = memo(function JitterFreeSliderRow({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onLiveValue,
+  onCommitValue,
+  onCommit,
+  formatValue = identityValue,
+  commitValue = identityValue,
+}: JitterFreeSliderRowProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const readoutRef = useRef<HTMLSpanElement | null>(null);
+  const draggingRef = useRef(false);
+  const frameRef = useRef<number | null>(null);
+  const pendingValueRef = useRef(value);
+  const dirtyRef = useRef(false);
+  // Written once. React never repaints the fill while a drag is active.
+  const initialStyleRef = useRef<React.CSSProperties>(
+    sliderFillStyle(value, min, max)
+  );
+  const [touchSlider, setTouchSlider] = useState(false);
+
+  // Puppertino's touch variant is a class, not a Tailwind utility, so opt in
+  // below the desktop breakpoint without changing the slider markup.
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setTouchSlider(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
+
+  // One frame owns all visual work for a tick: track fill, numeric readout and
+  // the stage's --gc-* variables. No setState and no contrast sampling here.
+  const paintLiveFrame = useCallback(() => {
+    frameRef.current = null;
+    const next = pendingValueRef.current;
+    const el = inputRef.current;
+    if (el) paintSliderFill(el, next, min, max);
+    // Mutate the existing text node so React can still own it on later commits.
+    const textNode = readoutRef.current?.firstChild;
+    if (textNode) textNode.nodeValue = `${formatValue(next)}${unit}`;
+    onLiveValue(next);
+  }, [min, max, unit, formatValue, onLiveValue]);
+
+  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Avoid floating-point noise from the fine font-size step.
+    pendingValueRef.current =
+      Math.round(Number(e.currentTarget.value) * 100) / 100;
+    dirtyRef.current = true;
+    if (frameRef.current === null) {
+      frameRef.current = requestAnimationFrame(paintLiveFrame);
+    }
+  };
+
+  // External changes (presets, undo, auto-fix) sync the uncontrolled input.
+  // While dragging, the DOM value stays authoritative so a throttled/stale
+  // React value can never snap the thumb back mid-drag.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || draggingRef.current) return;
+    pendingValueRef.current = value;
+    dirtyRef.current = false;
+    if (el.value !== String(value)) el.value = String(value);
+    paintSliderFill(el, value, min, max);
+    const textNode = readoutRef.current?.firstChild;
+    if (textNode) textNode.nodeValue = `${formatValue(value)}${unit}`;
+  }, [value, min, max, unit, formatValue]);
+
+  const startDrag = () => {
+    draggingRef.current = true;
+  };
+
+  const finishDrag = () => {
+    if (!draggingRef.current && !dirtyRef.current) return;
+    draggingRef.current = false;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    // A tap/click with no input tick has nothing to commit.
+    if (!dirtyRef.current) return;
+    // Paint the final (rounded for Font Size) value first, then hand ownership
+    // back to React. Both pointer and touch release paths land here.
+    const finalValue = commitValue(pendingValueRef.current);
+    pendingValueRef.current = finalValue;
+    dirtyRef.current = false;
+    const el = inputRef.current;
+    if (el && el.value !== String(finalValue)) el.value = String(finalValue);
+    paintLiveFrame();
+    if (finalValue !== value) {
+      onCommitValue(finalValue);
+      onCommit();
+    }
+  };
+
+  return (
+    <div className="gc-pp-slider-row touch-none select-none space-y-1.5">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="text-zinc-300">{label}</span>
+        <span
+          ref={readoutRef}
+          className="font-mono text-[11px] tabular-nums text-zinc-400"
+        >
+          {`${formatValue(value)}${unit}`}
+        </span>
+      </div>
+      <input
+        ref={inputRef}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        defaultValue={value}
+        onChange={handleInput}
+        onPointerDown={startDrag}
+        onTouchStart={startDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onMouseUp={finishDrag}
+        onTouchEnd={finishDrag}
+        onKeyUp={finishDrag}
+        onBlur={finishDrag}
+        style={initialStyleRef.current}
+        data-p-lens="clear"
+        className={`p-sys-green p-slider touch-none${
+          touchSlider ? ' p-slider-touch' : ''
+        } w-full`}
+      />
+    </div>
+  );
+});
+
+const SliderRow = memo(function SliderRow({
   label,
   value,
   min,
@@ -1002,10 +1317,30 @@ function SliderRow({
   step,
   unit,
   onChange,
+  onLiveValue,
   onCommit,
 }: SliderRowProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const percent = ((value - min) / (max - min)) * 100;
+  const readoutRef = useRef<HTMLSpanElement | null>(null);
+  const draggingRef = useRef(false);
+  const frameRef = useRef<number | null>(null);
+  const pendingValueRef = useRef(value);
+  // Written once. React never rewrites the fill while dragging, so the
+  // imperative paint below is the sole owner of the track during input ticks.
+  const initialStyleRef = useRef<React.CSSProperties>(
+    sliderFillStyle(value, min, max)
+  );
+  const [touchSlider, setTouchSlider] = useState(false);
+
+  // Puppertino's touch variant is a class, not a Tailwind utility, so opt in
+  // below the desktop breakpoint without changing the pointer slider markup.
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setTouchSlider(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   // Native `change` fires once on commit; React's onChange fires per input tick.
   useEffect(() => {
@@ -1016,13 +1351,72 @@ function SliderRow({
     return () => el.removeEventListener('change', handleCommitChange);
   }, [onCommit]);
 
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
+
+  // All visual work for one input tick happens in a single frame: track fill,
+  // numeric readout and the stage's --gc-* variables. No setState in here.
+  const flushLiveFrame = useCallback(() => {
+    const next = pendingValueRef.current;
+    const el = inputRef.current;
+    if (el) paintSliderFill(el, next, min, max);
+    // Mutate the existing text node in place so React can still update it on
+    // later commits (presets, undo, auto-fix) without a detached node.
+    const textNode = readoutRef.current?.firstChild;
+    if (textNode) textNode.nodeValue = `${next}${unit}`;
+    onLiveValue?.(next);
+    onChange(next);
+  }, [min, max, unit, onLiveValue, onChange]);
+
+  // The state commit is throttled, so keep the DOM value authoritative during
+  // a drag. External changes (presets, undo, keyboard) sync it here.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || draggingRef.current) return;
+    if (el.value !== String(value)) el.value = String(value);
+    paintSliderFill(el, value, min, max);
+  }, [value, min, max]);
+
+  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    pendingValueRef.current = Number(e.currentTarget.value);
+    if (frameRef.current !== null) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      flushLiveFrame();
+    });
+  };
+
+  const finishDrag = () => {
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+      flushLiveFrame();
+    }
+    draggingRef.current = false;
+    onCommit();
+  };
+
+  const handleKeyUp = () => {
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+      flushLiveFrame();
+    }
+    onCommit();
+  };
+
   return (
     <div className="gc-pp-slider-row touch-none select-none space-y-1.5">
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="text-zinc-300">{label}</span>
-        <span className="font-mono text-[11px] tabular-nums text-zinc-400">
-          {value}
-          {unit}
+        <span
+          ref={readoutRef}
+          className="font-mono text-[11px] tabular-nums text-zinc-400"
+        >
+          {`${value}${unit}`}
         </span>
       </div>
       <input
@@ -1031,24 +1425,28 @@ function SliderRow({
         min={min}
         max={max}
         step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        onPointerUp={onCommit}
-        onPointerCancel={onCommit}
-        onTouchEnd={onCommit}
-        onKeyUp={onCommit}
-        onBlur={onCommit}
-        style={
-          {
-            '--p-slider-fill': `${percent}%`,
-          } as React.CSSProperties
-        }
+        defaultValue={value}
+        onChange={handleInput}
+        onPointerDown={() => {
+          draggingRef.current = true;
+        }}
+        onTouchStart={() => {
+          draggingRef.current = true;
+        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onTouchEnd={finishDrag}
+        onKeyUp={handleKeyUp}
+        onBlur={finishDrag}
+        style={initialStyleRef.current}
         data-p-lens="clear"
-        className="p-sys-green p-slider w-full"
+        className={`p-sys-green p-slider touch-none${
+          touchSlider ? ' p-slider-touch' : ''
+        } w-full`}
       />
     </div>
   );
-}
+});
 
 interface ToggleRowProps {
   label: string;

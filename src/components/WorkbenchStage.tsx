@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   AlertTriangle,
   Columns2,
@@ -15,13 +15,21 @@ import type {
 } from '../types/glass';
 import { getConcentricInnerRadius } from '../utils/codeGenerator';
 import { hexToRgb } from '../utils/contrast';
+import { buildGlassVars } from '../utils/liveGlassVars';
 import {
   resolveEffectiveGlass,
   type SampleRegion,
 } from '../utils/pixelSampler';
 import { GlassMockupContent } from './GlassMockupContent';
 
+// BaseLayout loads Inter's true 400/500/600/700 faces. Put it ahead of the
+// generic system stack on the preview cards so Linux can't snap 500/600.
+const PREVIEW_FONT_STACK =
+  '"Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
 interface WorkbenchStageProps {
+  /** Stage node that owns the live --gc-* variables shared with the sidebar. */
+  stageRef: RefObject<HTMLDivElement | null>;
   wallpapers: WallpaperOption[];
   activeWallpaper: WallpaperOption;
   onSelectWallpaper: (wp: WallpaperOption) => void;
@@ -44,6 +52,7 @@ interface WorkbenchStageProps {
 }
 
 export function WorkbenchStage({
+  stageRef,
   wallpapers,
   activeWallpaper,
   onSelectWallpaper,
@@ -64,7 +73,6 @@ export function WorkbenchStage({
   onScrollOffsetChange,
   onRegionChange,
 }: WorkbenchStageProps) {
-  const stageRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -126,18 +134,25 @@ export function WorkbenchStage({
     const cardEl = cardRef.current;
     if (!stageEl || !cardEl) return;
 
+    let frameId = 0;
+    // ResizeObserver + slider-driven geometry can fire several times per
+    // frame; measure once, in rAF, instead of forcing sync layout each tick.
     const updateRegion = () => {
-      const sRect = stageEl.getBoundingClientRect();
-      const cRect = cardEl.getBoundingClientRect();
-      if (sRect.width === 0 || sRect.height === 0) return;
+      if (frameId !== 0) return;
+      frameId = requestAnimationFrame(() => {
+        frameId = 0;
+        const sRect = stageEl.getBoundingClientRect();
+        const cRect = cardEl.getBoundingClientRect();
+        if (sRect.width === 0 || sRect.height === 0) return;
 
-      onRegionChange({
-        x: Math.max(0, Math.min(1, (cRect.left - sRect.left) / sRect.width)),
-        y: Math.max(0, Math.min(1, (cRect.top - sRect.top) / sRect.height)),
-        width: Math.max(0.05, Math.min(1, cRect.width / sRect.width)),
-        height: Math.max(0.05, Math.min(1, cRect.height / sRect.height)),
-        stageWidth: sRect.width,
-        stageHeight: sRect.height,
+        onRegionChange({
+          x: Math.max(0, Math.min(1, (cRect.left - sRect.left) / sRect.width)),
+          y: Math.max(0, Math.min(1, (cRect.top - sRect.top) / sRect.height)),
+          width: Math.max(0.05, Math.min(1, cRect.width / sRect.width)),
+          height: Math.max(0.05, Math.min(1, cRect.height / sRect.height)),
+          stageWidth: sRect.width,
+          stageHeight: sRect.height,
+        });
       });
     };
 
@@ -149,17 +164,11 @@ export function WorkbenchStage({
     window.addEventListener('resize', updateRegion);
 
     return () => {
+      if (frameId !== 0) cancelAnimationFrame(frameId);
       observer.disconnect();
       window.removeEventListener('resize', updateRegion);
     };
-  }, [
-    offset,
-    settings.padding,
-    settings.fontSize,
-    activeComponent,
-    compareSplit,
-    onRegionChange,
-  ]);
+  }, [offset, activeComponent, compareSplit, onRegionChange]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -190,10 +199,6 @@ export function WorkbenchStage({
     dragStateRef.current.dragging = false;
   };
 
-  const { tintRgb, effectiveOpacity, effectiveBlur } = resolveEffectiveGlass(
-    settings,
-    a11y
-  );
   const baselineResolved = resolveEffectiveGlass(baselineSettings, a11y);
 
   const effectiveTextColor =
@@ -201,9 +206,15 @@ export function WorkbenchStage({
   const baselineTextColor =
     a11y.colorScheme === 'light' ? '#0f172a' : baselineSettings.textColor;
 
-  const effectiveBorderOpacity = a11y.increaseContrast
-    ? Math.max(settings.borderOpacity, 0.85)
-    : settings.borderOpacity;
+  // Declarative defaults. During a drag the sidebar overwrites these same
+  // properties on the stage node directly, so no React render is needed.
+  const stageGlassStyle = buildGlassVars(settings, a11y) as React.CSSProperties;
+  const baselineGlassStyle = {
+    ...buildGlassVars(baselineSettings, a11y),
+    // The "before" panel never applies the increase-contrast glow override.
+    '--gc-glow': String(baselineSettings.borderOpacity),
+  } as React.CSSProperties;
+
   const innerRadius = getConcentricInnerRadius(
     settings.outerRadius,
     settings.padding
@@ -218,24 +229,22 @@ export function WorkbenchStage({
 
   return (
     <main className="relative flex min-h-[55vh] flex-1 flex-col overflow-hidden bg-[#09090B] text-zinc-100 lg:min-h-0">
-      {/* Mobile telemetry and tools directly above the canvas */}
+      {/* Mobile telemetry directly above the canvas */}
       <div className="shrink-0 border-b border-white/[0.08] bg-[#0D0D0F] px-2 py-2 lg:hidden">
         <div className="flex min-w-0 items-center gap-1.5">
-          <div className="flex h-8 min-w-0 flex-1 items-center rounded-md border border-white/[0.08] bg-[#18181B] px-2">
+          <div className="flex min-w-0 flex-1 items-center">
             <div className="flex min-w-0 items-center gap-1">
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+              <span className="text-[10px] text-white/50">
                 WCAG
               </span>
-              <span className="font-mono text-[10px] font-semibold tabular-nums text-zinc-100">
+              <span className="font-mono text-[13px] font-semibold tabular-nums text-white">
                 {metrics.worstCaseRatio.toFixed(2)}:1
               </span>
               <span
-                className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase tabular-nums ${
-                  metrics.wcagAAA
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : metrics.wcagAA
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'bg-rose-500/20 text-rose-300'
+                className={`text-[9px] font-bold uppercase tabular-nums ${
+                  metrics.wcagAAA || metrics.wcagAA
+                    ? 'text-emerald-400'
+                    : 'text-red-400'
                 }`}
               >
                 {metrics.wcagAAA ? 'AAA' : metrics.wcagAA ? 'AA' : 'FAIL'}
@@ -245,17 +254,15 @@ export function WorkbenchStage({
             <span className="mx-1.5 h-4 w-px shrink-0 bg-white/[0.08]" />
 
             <div className="flex min-w-0 items-center gap-1">
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+              <span className="text-[10px] text-white/50">
                 APCA
               </span>
-              <span className="font-mono text-[10px] font-semibold tabular-nums text-zinc-100">
+              <span className="font-mono text-[13px] font-semibold tabular-nums text-white">
                 {Math.abs(metrics.apcaScore).toFixed(1)}
               </span>
               <span
-                className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase tabular-nums ${
-                  metrics.apcaPass
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-amber-500/20 text-amber-300'
+                className={`text-[9px] font-bold uppercase tabular-nums ${
+                  metrics.apcaPass ? 'text-emerald-400' : 'text-amber-300'
                 }`}
               >
                 {metrics.apcaPass ? 'PASS' : 'LOW'}
@@ -280,43 +287,14 @@ export function WorkbenchStage({
           >
             {canUndoAutoFix ? 'Undo' : 'Fix'}
           </button>
-
-          <button
-            type="button"
-            onClick={onToggleCompareSplit}
-            title="Before / After"
-            aria-label="Before / After"
-            aria-pressed={compareSplit}
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-md border transition-colors ${
-              compareSplit
-                ? 'border-white/[0.14] bg-[#202024] text-white'
-                : 'border-white/[0.08] bg-[#18181B] text-zinc-400'
-            }`}
-          >
-            <Columns2 className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onToggleScrollingText(!includeScrollingText)}
-            title="Scroll Test"
-            aria-label="Scroll Test"
-            aria-pressed={includeScrollingText}
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-md border transition-colors ${
-              includeScrollingText
-                ? 'border-white/[0.14] bg-[#202024] text-white'
-                : 'border-white/[0.08] bg-[#18181B] text-zinc-400'
-            }`}
-          >
-            <MoveVertical className="h-4 w-4" />
-          </button>
         </div>
       </div>
 
       {/* Center Interactive Desktop Stage */}
       <div
         ref={stageRef}
-        className="relative m-2.5 mb-0 flex min-h-[400px] flex-1 items-center justify-center overflow-hidden rounded-md border border-white/[0.08] sm:min-h-[460px] lg:mb-2.5 lg:min-h-0"
+        style={stageGlassStyle}
+        className="relative m-2.5 flex min-h-[400px] flex-1 items-center justify-center overflow-hidden rounded-[20px] border border-white/[0.08] sm:min-h-[460px] lg:m-3 lg:mt-16 lg:min-h-0 lg:rounded-[24px]"
       >
         <img
           src={activeWallpaper.src}
@@ -349,19 +327,21 @@ export function WorkbenchStage({
             {/* LEFT: Original Unfixed Glass */}
             <div
               style={{
-                backgroundColor: `rgba(${baselineResolved.tintRgb.r}, ${baselineResolved.tintRgb.g}, ${baselineResolved.tintRgb.b}, ${baselineResolved.effectiveOpacity})`,
-                backdropFilter:
-                  baselineResolved.effectiveBlur > 0
-                    ? `blur(${baselineResolved.effectiveBlur}px) saturate(${baselineSettings.saturation}%)`
-                    : 'none',
-                borderRadius: `${baselineSettings.outerRadius}px`,
-                padding: `${baselineSettings.padding}px`,
-                border: `1px solid rgba(255, 255, 255, ${baselineSettings.borderOpacity})`,
-                color: baselineTextColor,
+                // Baseline panel pins its own vars so stage-level drag writes
+                // never leak into the "before" comparison.
+                ...baselineGlassStyle,
+                fontFamily: PREVIEW_FONT_STACK,
+                fontWeight: baselineSettings.fontWeight,
+                backgroundColor: 'rgba(var(--gc-tint-rgb), var(--gc-opacity))',
+                backdropFilter: 'var(--gc-backdrop)',
+                borderRadius: 'var(--gc-radius)',
+                padding: 'var(--gc-padding)',
+                border: '1px solid rgba(255, 255, 255, var(--gc-glow))',
+                color: 'var(--gc-text)',
               }}
               className="space-y-2 shadow-2xl"
             >
-              <div className="flex items-center justify-between px-2 pt-1 text-[11px] font-bold uppercase tracking-wider opacity-85">
+              <div className="flex items-center justify-between px-2 pt-1 text-[11px] uppercase tracking-wider opacity-85">
                 <span>Before (Raw Glass)</span>
                 <span>{Math.round(baselineResolved.effectiveOpacity * 100)}% Tint</span>
               </div>
@@ -380,19 +360,21 @@ export function WorkbenchStage({
             <div
               ref={cardRef}
               style={{
-                backgroundColor: `rgba(${tintRgb.r}, ${tintRgb.g}, ${tintRgb.b}, ${effectiveOpacity})`,
-                backdropFilter:
-                  effectiveBlur > 0
-                    ? `blur(${effectiveBlur}px) saturate(${settings.saturation}%)`
-                    : 'none',
-                borderRadius: `${settings.outerRadius}px`,
-                padding: `${settings.padding}px`,
-                border: `1px solid rgba(255, 255, 255, ${effectiveBorderOpacity})`,
-                color: effectiveTextColor,
+                // Isolate preview text layout so live --gc-font-size changes
+                // can't nudge the centered glass card during a drag.
+                contain: 'layout style',
+                fontFamily: PREVIEW_FONT_STACK,
+                fontWeight: settings.fontWeight,
+                backgroundColor: 'rgba(var(--gc-tint-rgb), var(--gc-opacity))',
+                backdropFilter: 'var(--gc-backdrop)',
+                borderRadius: 'var(--gc-radius)',
+                padding: 'var(--gc-padding)',
+                border: '1px solid rgba(255, 255, 255, var(--gc-glow))',
+                color: 'var(--gc-text)',
               }}
               className="space-y-2 shadow-2xl"
             >
-              <div className="flex items-center justify-between px-2 pt-1 text-[11px] font-bold uppercase tracking-wider opacity-90">
+              <div className="flex items-center justify-between px-2 pt-1 text-[11px] uppercase tracking-wider opacity-90">
                 <span>After (Current Tuning)</span>
                 <span>{metrics.worstCaseRatio.toFixed(2)}:1 WCAG</span>
               </div>
@@ -411,26 +393,23 @@ export function WorkbenchStage({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             style={{
-              transform: `translate(${offset.x * 100}%, ${offset.y * 100}%)`,
-              backgroundColor: `rgba(${tintRgb.r}, ${tintRgb.g}, ${tintRgb.b}, ${effectiveOpacity})`,
-              backdropFilter:
-                effectiveBlur > 0
-                  ? `blur(${effectiveBlur}px) saturate(${settings.saturation}%)`
-                  : 'none',
-              WebkitBackdropFilter:
-                effectiveBlur > 0
-                  ? `blur(${effectiveBlur}px) saturate(${settings.saturation}%)`
-                  : 'none',
-              borderRadius: `${settings.outerRadius}px`,
-              padding: `${settings.padding}px`,
-              border: `1px solid rgba(255, 255, 255, ${effectiveBorderOpacity})`,
-              boxShadow: `inset 0 1px 0 0 rgba(255, 255, 255, ${Math.min(
-                1,
-                effectiveBorderOpacity + 0.12
-              )}), 0 24px 48px -12px rgba(0, 0, 0, 0.55)`,
-              color: effectiveTextColor,
+              transform: `translate3d(${offset.x * 100}%, ${offset.y * 100}%, 0)`,
+              // Isolate preview text layout so live --gc-font-size changes
+              // can't nudge the centered glass card during a drag.
+              contain: 'layout style',
+              fontFamily: PREVIEW_FONT_STACK,
+              fontWeight: settings.fontWeight,
+              backgroundColor: 'rgba(var(--gc-tint-rgb), var(--gc-opacity))',
+              backdropFilter: 'var(--gc-backdrop)',
+              WebkitBackdropFilter: 'var(--gc-backdrop)',
+              borderRadius: 'var(--gc-radius)',
+              padding: 'var(--gc-padding)',
+              border: '1px solid rgba(255, 255, 255, var(--gc-glow))',
+              boxShadow:
+                'inset 0 1px 0 0 rgba(255, 255, 255, var(--gc-glow-inset)), 0 24px 48px -12px rgba(0, 0, 0, 0.55)',
+              color: 'var(--gc-text)',
             }}
-            className={`relative z-10 ${cardWidthClass} cursor-grab select-none space-y-2 active:cursor-grabbing`}
+            className={`gc-preview-glass relative z-10 ${cardWidthClass} cursor-grab select-none space-y-2 active:cursor-grabbing`}
           >
             {/* Worst-Case Low-Contrast Hotspot Marker */}
             {!overallPass && metrics.worstCasePoint && (
@@ -445,12 +424,12 @@ export function WorkbenchStage({
             )}
 
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider opacity-75">
+              <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider opacity-75">
                 <GripHorizontal className="h-3.5 w-3.5" />
                 Drag Surface
               </span>
               {!overallPass && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 bg-rose-500/25 px-2 py-0.5 text-[11px] font-semibold text-rose-100">
+                <span className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 bg-rose-500/25 px-2 py-0.5 text-[11px] text-rose-100">
                   <AlertTriangle className="h-3 w-3" />
                   Low Contrast
                 </span>
@@ -468,7 +447,7 @@ export function WorkbenchStage({
 
         {/* Floating Wallpaper Dock */}
         <div className="absolute bottom-3 left-1/2 z-30 -translate-x-1/2">
-          <div className="flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#111113]/95 p-1.5 backdrop-blur-sm">
+          <div className="flex items-center gap-0.5 rounded-md border border-white/[0.08] bg-[#111113]/95 p-1 backdrop-blur-sm sm:gap-1.5 sm:p-1.5">
             {wallpapers.map((wp) => {
               const active = wp.id === activeWallpaper.id;
               return (
@@ -479,7 +458,7 @@ export function WorkbenchStage({
                   aria-label={`Wallpaper: ${wp.name}`}
                   aria-pressed={active}
                   onClick={() => onSelectWallpaper(wp)}
-                  className={`h-9 w-9 shrink-0 overflow-hidden rounded-lg border transition-all ${
+                  className={`h-8 w-8 shrink-0 overflow-hidden rounded-[10px] border transition-all sm:h-9 sm:w-9 ${
                     active
                       ? 'border-white/70 ring-1 ring-white'
                       : 'border-white/[0.08] hover:border-white/30'
@@ -510,9 +489,41 @@ export function WorkbenchStage({
               title="Upload custom wallpaper"
               aria-label="Upload custom wallpaper"
               onClick={() => fileInputRef.current?.click()}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-[#18181B] text-zinc-300 transition-colors hover:bg-[#202024] hover:text-white"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border border-white/[0.08] bg-[#18181B] text-zinc-300 transition-colors hover:bg-[#202024] hover:text-white sm:h-9 sm:w-9"
             >
               <ImagePlus className="h-4 w-4" />
+            </button>
+
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-white/[0.14]" />
+
+            <button
+              type="button"
+              title="Compare Split"
+              aria-label="Compare Split"
+              aria-pressed={compareSplit}
+              onClick={onToggleCompareSplit}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border transition-colors sm:h-9 sm:w-9 ${
+                compareSplit
+                  ? 'border-[#0A84FF]/40 bg-[#0A84FF]/25 text-[#409CFF]'
+                  : 'border-transparent text-white/70 hover:bg-white/[0.10] hover:text-white'
+              }`}
+            >
+              <Columns2 className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              title="Scroll Test"
+              aria-label="Scroll Test"
+              aria-pressed={includeScrollingText}
+              onClick={() => onToggleScrollingText(!includeScrollingText)}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border transition-colors sm:h-9 sm:w-9 ${
+                includeScrollingText
+                  ? 'border-[#0A84FF]/40 bg-[#0A84FF]/25 text-[#409CFF]'
+                  : 'border-transparent text-white/70 hover:bg-white/[0.10] hover:text-white'
+              }`}
+            >
+              <MoveVertical className="h-4 w-4" />
             </button>
           </div>
         </div>

@@ -185,6 +185,37 @@
   box-sizing: border-box;
 }
 
+/* The fill and thumb must move on the same frame the native input ticks.
+   Unlayered, high-specificity overrides so no Puppertino state rule can ease
+   the track/thumb while a finger or cursor is dragging. Resting colors and
+   geometry are untouched. */
+.gc-pp-slider-row input.p-slider,
+.gc-pp-slider-row input.p-slider:active,
+.gc-pp-slider-row input.p-slider[data-p-lens-open],
+.gc-pp-slider-row input.p-slider::-webkit-slider-runnable-track,
+.gc-pp-slider-row input.p-slider::-webkit-slider-thumb,
+.gc-pp-slider-row input.p-slider::-moz-range-track,
+.gc-pp-slider-row input.p-slider::-moz-range-progress,
+.gc-pp-slider-row input.p-slider::-moz-range-thumb {
+  transition: none;
+}
+
+/* Live glass mirrors the slider physics directly. No easing on the sampled
+   properties. WebKit drops frames when will-change targets a changing
+   backdrop-filter, so promote with a plain 3D transform + isolation instead. */
+.gc-preview-glass {
+  transition: none;
+  transform: translate3d(0, 0, 0);
+  isolation: isolate;
+}
+
+/* The mobile touch slider reads its fill from --p-slider-touch-fill (WebKit
+   track, Firefox progress and the dragged lens). Pin it to the same green the
+   desktop pointer slider uses, without touching the pointer variant. */
+.gc-pp-slider-row .p-slider-touch {
+  --p-slider-touch-fill: #30D158;
+}
+
 /* Keep the native switch checkbox inside its own track. Puppertino's
    absolute input otherwise resolves against the locked studio body, and
    focusing it scrolls the whole viewport out of place. */
@@ -201,7 +232,8 @@
 }
 
 @media (pointer: coarse) {
-  .gc-pp-slider-row .p-slider {
+  /* Leave Puppertino's native 38x24 capsule thumb alone on mobile. */
+  .gc-pp-slider-row .p-slider:not(.p-slider-touch) {
     --p-slider-thumb-w: 18px;
     --p-slider-thumb-h: 18px;
   }
