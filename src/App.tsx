@@ -48,6 +48,11 @@ export function App() {
   const [baselineSettings, setBaselineSettings] = useState<GlassSettings>(
     GLASS_PRESETS[0].settings
   );
+  // Pre-Auto-Fix settings are kept only until the user changes a setting or
+  // preset, so undo can never discard newer manual work.
+  const [autoFixSnapshot, setAutoFixSnapshot] = useState<GlassSettings | null>(
+    null
+  );
   const [activePresetId, setActivePresetId] = useState<PresetId | null>(
     GLASS_PRESETS[0].id
   );
@@ -213,10 +218,12 @@ export function App() {
     setSettings((prev) => ({ ...prev, ...patch }));
     setActivePresetId(null);
     customSnapshotRef.current = null;
+    setAutoFixSnapshot(null);
   }, []);
 
   const handleSelectPreset = useCallback(
     (preset: GlassPreset | null) => {
+      setAutoFixSnapshot(null);
       if (!preset) {
         // Toggling OFF restores the user's pre-preset work when it exists.
         // With no snapshot, keep the current settings exactly as they are.
@@ -279,6 +286,7 @@ export function App() {
   // 1-Click Auto-Fix Contrast handler
   const handleAutoFix = useCallback(() => {
     setBaselineSettings(settings);
+    setAutoFixSnapshot({ ...settings });
     const fixed = computeAutoFixedSettings({
       imageSource: loadedImage,
       settings,
@@ -298,6 +306,15 @@ export function App() {
     includeScrollingText,
     scrollOffset,
   ]);
+
+  const handleUndoAutoFix = useCallback(() => {
+    if (!autoFixSnapshot) return;
+    const restored = { ...autoFixSnapshot };
+    setSettings(restored);
+    setBaselineSettings(restored);
+    setActivePresetId(null);
+    setAutoFixSnapshot(null);
+  }, [autoFixSnapshot]);
 
   const handleDownloadAuditCard = useCallback(() => {
     downloadAuditCardPng({
@@ -320,6 +337,8 @@ export function App() {
         onSelectComponent={setActiveComponent}
         metrics={metrics}
         onAutoFix={handleAutoFix}
+        canUndoAutoFix={autoFixSnapshot !== null}
+        onUndoAutoFix={handleUndoAutoFix}
         compareSplit={compareSplit}
         onToggleCompareSplit={toggleCompareSplit}
         includeScrollingText={includeScrollingText}
@@ -340,6 +359,8 @@ export function App() {
           metrics={metrics}
           activeComponent={activeComponent}
           onAutoFix={handleAutoFix}
+          canUndoAutoFix={autoFixSnapshot !== null}
+          onUndoAutoFix={handleUndoAutoFix}
           compareSplit={compareSplit}
           onToggleCompareSplit={toggleCompareSplit}
           includeScrollingText={includeScrollingText}

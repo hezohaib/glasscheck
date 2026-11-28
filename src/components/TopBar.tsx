@@ -21,6 +21,8 @@ interface TopBarProps {
   onSelectComponent: (component: PreviewComponentType) => void;
   metrics: ContrastMetrics;
   onAutoFix: () => void;
+  canUndoAutoFix: boolean;
+  onUndoAutoFix: () => void;
   compareSplit: boolean;
   onToggleCompareSplit: () => void;
   includeScrollingText: boolean;
@@ -76,6 +78,8 @@ export function TopBar({
   onSelectComponent,
   metrics,
   onAutoFix,
+  canUndoAutoFix,
+  onUndoAutoFix,
   compareSplit,
   onToggleCompareSplit,
   includeScrollingText,
@@ -169,12 +173,16 @@ export function TopBar({
               type="button"
               onClick={(e) => {
                 e.currentTarget.blur();
-                onAutoFix();
+                if (canUndoAutoFix) {
+                  onUndoAutoFix();
+                } else {
+                  onAutoFix();
+                }
               }}
-              disabled={overallPass}
+              disabled={!canUndoAutoFix && overallPass}
               className="p-button p-button-glass p-dark-mode gc-glass-action"
             >
-              Auto-Fix
+              {canUndoAutoFix ? 'Undo Fix' : 'Auto-Fix'}
             </button>
           </div>
         </div>

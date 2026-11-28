@@ -32,6 +32,8 @@ interface WorkbenchStageProps {
   metrics: ContrastMetrics;
   activeComponent: PreviewComponentType;
   onAutoFix: () => void;
+  canUndoAutoFix: boolean;
+  onUndoAutoFix: () => void;
   compareSplit: boolean;
   onToggleCompareSplit: () => void;
   includeScrollingText: boolean;
@@ -52,6 +54,8 @@ export function WorkbenchStage({
   metrics,
   activeComponent,
   onAutoFix,
+  canUndoAutoFix,
+  onUndoAutoFix,
   compareSplit,
   onToggleCompareSplit,
   includeScrollingText,
@@ -263,14 +267,18 @@ export function WorkbenchStage({
             type="button"
             onClick={(e) => {
               e.currentTarget.blur();
-              onAutoFix();
+              if (canUndoAutoFix) {
+                onUndoAutoFix();
+              } else {
+                onAutoFix();
+              }
             }}
-            disabled={overallPass}
-            title="Auto-Fix Contrast"
-            aria-label="Auto-Fix Contrast"
+            disabled={!canUndoAutoFix && overallPass}
+            title={canUndoAutoFix ? 'Undo Auto-Fix' : 'Auto-Fix Contrast'}
+            aria-label={canUndoAutoFix ? 'Undo Auto-Fix' : 'Auto-Fix Contrast'}
             className="p-button p-button-glass p-dark-mode gc-glass-action shrink-0"
           >
-            Fix
+            {canUndoAutoFix ? 'Undo' : 'Fix'}
           </button>
 
           <button
