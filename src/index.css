@@ -216,6 +216,24 @@
   --p-slider-touch-fill: #30D158;
 }
 
+/* Control Center's Display/Sound sliders stay Apple Blue on both the desktop
+   pointer track (--p-slider-accent) and the mobile touch track (WebKit gradient
+   + Firefox progress). Scoped to the preview tile so .gc-pp-slider-row in the
+   sidebar keeps its green. The width fix is needed because Puppertino's
+   unlayered .p-slider width beats Tailwind's layered w-full. */
+.gc-control-sliders input.p-slider {
+  --p-slider-accent: #007AFF;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Explicit mobile override: the touch variant paints from a separate var. */
+.gc-control-sliders .p-slider-touch {
+  --p-slider-touch-fill: #007AFF;
+}
+
 /* Keep the native switch checkbox inside its own track. Puppertino's
    absolute input otherwise resolves against the locked studio body, and
    focusing it scrolls the whole viewport out of place. */

@@ -35,11 +35,17 @@ export interface ContrastMetrics {
   worstCasePoint: { x: number; y: number } | null;
 }
 
+/** Optical knobs only. Geometry and typography are never preset-owned. */
+export type GlassOptics = Pick<
+  GlassSettings,
+  'blur' | 'tintColor' | 'tintOpacity' | 'saturation' | 'borderOpacity'
+>;
+
 export interface GlassPreset {
   id: string;
   name: string;
   badge: string;
-  settings: GlassSettings;
+  settings: GlassOptics;
 }
 
 export interface WallpaperOption {
@@ -47,4 +53,6 @@ export interface WallpaperOption {
   name: string;
   category: 'gradient' | 'stress' | 'custom';
   src: string;
+  /** CSS object-position used below the lg breakpoint for landscape wallpapers. */
+  mobilePosition?: string;
 }

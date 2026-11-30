@@ -3,10 +3,20 @@ import { CodeExportModal, parseShareParams } from './components/CodeExportModal'
 import { ControlsSidebar } from './components/ControlsSidebar';
 import { TopBar } from './components/TopBar';
 import { WorkbenchStage } from './components/WorkbenchStage';
-import { BUILTIN_WALLPAPERS, GLASS_PRESETS } from './data/presets';
+import {
+  BUILTIN_WALLPAPERS,
+  DEFAULT_WALLPAPER,
+  GLASS_PRESETS,
+  LG_VIEWPORT_QUERY,
+  getGlassOptics,
+  getWallpaperFocalPoint,
+  isMobileWallpaperViewport,
+  matchesPresetOptics,
+} from './data/presets';
 import type {
   AccessibilityOverrides,
   ContrastMetrics,
+  GlassOptics,
   GlassPreset,
   GlassSettings,
   PreviewComponentType,
@@ -20,6 +30,11 @@ import {
 } from './utils/pixelSampler';
 
 type PresetId = GlassPreset['id'];
+
+/** Optical state captured before a preset takes over the stage. */
+type OpticsSnapshot = GlassOptics & {
+  colorScheme: AccessibilityOverrides['colorScheme'];
+};
 
 /**
  * Canvas-free telemetry for the server render and the first client render.
@@ -43,7 +58,32 @@ const SAMPLING_THROTTLE_MS = 70;
 /** Settings reach React at most this often during a drag; live paint is DOM-only. */
 const SLIDER_COMMIT_THROTTLE_MS = 120;
 
-const DEFAULT_SETTINGS = GLASS_PRESETS[0].settings;
+/**
+ * Manual-only geometry/typography defaults. Only the dedicated Outer Radius,
+ * Container Padding, Font Size and Font Weight controls may write these.
+ * 40px outer - 14px padding = 26px concentric inner radius.
+ */
+const DEFAULT_MANUAL_SETTINGS: Pick<
+  GlassSettings,
+  'fontSize' | 'fontWeight' | 'outerRadius' | 'padding'
+> = {
+  fontSize: 15,
+  fontWeight: 500,
+  outerRadius: 40,
+  padding: 14,
+};
+
+// Liquid Clear stays active at launch: its thin translucent tint keeps live
+// contrast telemetry and Auto-Fix meaningful from the first frame. Geometry
+// and typography come from the manual-only defaults, never from a preset.
+const DEFAULT_PRESET =
+  GLASS_PRESETS.find((preset) => preset.id === 'liquid-clear') ??
+  GLASS_PRESETS[0];
+const DEFAULT_SETTINGS: GlassSettings = {
+  ...DEFAULT_MANUAL_SETTINGS,
+  ...DEFAULT_PRESET.settings,
+  textColor: '#ffffff',
+};
 const DEFAULT_COMPONENT: PreviewComponentType = 'control-center';
 
 function getInitialShareState(): {
@@ -81,14 +121,12 @@ export function App() {
   const [autoFixSnapshot, setAutoFixSnapshot] = useState<GlassSettings | null>(
     null
   );
-  const [activePresetId, setActivePresetId] = useState<PresetId | null>(() => {
-    const match = GLASS_PRESETS.find(
-      (preset) =>
-        JSON.stringify(preset.settings) ===
-        JSON.stringify(initialShareState.settings)
-    );
-    return match?.id ?? null;
-  });
+  const [activePresetId, setActivePresetId] = useState<PresetId | null>(
+    () =>
+      GLASS_PRESETS.find((preset) =>
+        matchesPresetOptics(initialShareState.settings, preset)
+      )?.id ?? null
+  );
   const [activeComponent, setActiveComponent] = useState<PreviewComponentType>(
     initialShareState.activeComponent
   );
@@ -99,16 +137,23 @@ export function App() {
     increaseContrast: false,
   });
 
+  // Snapshot of the user's glass optics, taken before ANY preset toggle is
+  // activated. Preset -> preset previews keep the original snapshot; toggling
+  // the active preset OFF restores only optics — geometry stays manual.
+  const previousPhysicsRef = useRef<OpticsSnapshot | null>({
+    ...getGlassOptics(initialShareState.settings),
+    colorScheme: a11y.colorScheme,
+  });
+  // Bumped on preset/auto-fix transitions so the sidebar can immediately
+  // re-sync stage --gc-* vars and every slider's --p-slider-fill.
+  const [physicsSyncToken, setPhysicsSyncToken] = useState(0);
+
   const [wallpapers, setWallpapers] =
     useState<WallpaperOption[]>(BUILTIN_WALLPAPERS);
-  const [activeWallpaper, setActiveWallpaper] = useState<WallpaperOption>(
-    BUILTIN_WALLPAPERS[0]
-  );
+  const [activeWallpaper, setActiveWallpaper] =
+    useState<WallpaperOption>(DEFAULT_WALLPAPER);
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const customBlobUrlRef = useRef<string | null>(null);
-  // GlassSettings contains only preset-controlled fields; Accessibility lives
-  // in separate state and is deliberately never captured in this snapshot.
-  const customSnapshotRef = useRef<GlassSettings | null>(null);
 
   const [includeScrollingText, setIncludeScrollingText] = useState(false);
   const [scrollOffset, setScrollOffset] = useState(120);
@@ -144,6 +189,10 @@ export function App() {
     region: sampleRegion,
     includeScrollingText,
     scrollOffset,
+    focalPoint: getWallpaperFocalPoint(
+      DEFAULT_WALLPAPER,
+      isMobileWallpaperViewport()
+    ),
   });
 
   const sampleNow = useCallback(() => {
@@ -177,8 +226,30 @@ export function App() {
     setSettings((prev) => ({ ...prev, ...patch }));
     setActivePresetId(null);
     setAutoFixSnapshot(null);
-    customSnapshotRef.current = null;
+    // A manual edit becomes the new baseline for the next preset activation.
+    previousPhysicsRef.current = null;
   }, []);
+
+  /** Drop any throttled slider commit before applying a discrete transition. */
+  const cancelPendingSliderCommit = useCallback(() => {
+    if (sliderCommitTimerRef.current !== null) {
+      window.clearTimeout(sliderCommitTimerRef.current);
+      sliderCommitTimerRef.current = null;
+    }
+    pendingSliderPatchRef.current = null;
+  }, []);
+
+  const markPhysicsSync = useCallback(() => {
+    setPhysicsSyncToken((token) => token + 1);
+  }, []);
+
+  const capturePreviousPhysics = useCallback(() => {
+    if (previousPhysicsRef.current) return;
+    previousPhysicsRef.current = {
+      ...getGlassOptics({ ...settings, ...pendingSliderPatchRef.current }),
+      colorScheme: a11y.colorScheme,
+    };
+  }, [settings, a11y.colorScheme]);
 
   /**
    * Slider ticks never call setState directly. The sidebar paints the glass
@@ -230,6 +301,7 @@ export function App() {
 
   useEffect(() => {
     sampleInputRef.current = {
+      ...sampleInputRef.current,
       imageSource: loadedImage,
       settings,
       a11y,
@@ -267,15 +339,40 @@ export function App() {
     };
   }, []);
 
+  // Keep canvas cover framing in lockstep with the DOM at the lg breakpoint.
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(LG_VIEWPORT_QUERY);
+    const syncFocalPoint = () => {
+      sampleInputRef.current = {
+        ...sampleInputRef.current,
+        focalPoint: getWallpaperFocalPoint(activeWallpaper, !mediaQuery.matches),
+      };
+      sampleNow();
+    };
+    syncFocalPoint();
+    mediaQuery.addEventListener('change', syncFocalPoint);
+    return () => mediaQuery.removeEventListener('change', syncFocalPoint);
+  }, [activeWallpaper, sampleNow]);
+
   // Decode active wallpaper into an HTMLImageElement for instant Canvas sampling
   useEffect(() => {
     let cancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (!cancelled) {
-        setLoadedImage(img);
-      }
+      if (cancelled) return;
+      sampleInputRef.current = {
+        ...sampleInputRef.current,
+        imageSource: img,
+        focalPoint: getWallpaperFocalPoint(
+          activeWallpaper,
+          isMobileWallpaperViewport()
+        ),
+      };
+      setLoadedImage(img);
+      // sampleGlassContrast redraws the offscreen canvas with the active
+      // object-position cover geometry, so scores match the stage immediately.
+      sampleNow();
     };
     img.onerror = () => {
       if (!cancelled) {
@@ -287,7 +384,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeWallpaper.src]);
+  }, [activeWallpaper, sampleNow]);
 
   // Revoke any custom uploaded object URL on unmount
   useEffect(() => {
@@ -301,40 +398,55 @@ export function App() {
   const handleChangeSettings = useCallback((patch: Partial<GlassSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     setActivePresetId(null);
-    customSnapshotRef.current = null;
+    previousPhysicsRef.current = null;
     setAutoFixSnapshot(null);
+  }, []);
+
+  // Text Color is presentation-only: changing it must leave the glass physics,
+  // presets and color scheme untouched. Only settings.textColor changes here.
+  const handleChangeTextColor = useCallback((textColor: string) => {
+    setSettings((prev) =>
+      prev.textColor === textColor ? prev : { ...prev, textColor }
+    );
   }, []);
 
   const handleSelectPreset = useCallback(
     (preset: GlassPreset | null) => {
       setAutoFixSnapshot(null);
+
       if (!preset) {
-        // Toggling OFF restores the user's pre-preset work when it exists.
-        // With no snapshot, keep the current settings exactly as they are.
+        // Toggling an active preset OFF restores the manual state captured
+        // before it was applied; a throttled slider tick cannot win the race.
+        cancelPendingSliderCommit();
         setActivePresetId(null);
-        const snapshot = customSnapshotRef.current;
+        const snapshot = previousPhysicsRef.current;
         if (snapshot) {
-          setSettings({ ...snapshot });
-          customSnapshotRef.current = null;
+          const { colorScheme, ...optics } = snapshot;
+          setSettings((prev) => ({ ...prev, ...optics }));
+          setBaselineSettings((prev) => ({ ...prev, ...optics }));
+          setA11y((prev) => ({ ...prev, colorScheme }));
+          previousPhysicsRef.current = null;
         }
+        markPhysicsSync();
         return;
       }
 
-      // Custom -> preset: save once. Preset -> preset keeps the original
-      // snapshot so several presets can be previewed without losing custom work.
-      if (activePresetId === null) {
-        customSnapshotRef.current = { ...settings };
-      }
+      // Capture once before the first preset activation. Preset -> preset
+      // previews keep the original manual snapshot.
+      capturePreviousPhysics();
+      cancelPendingSliderCommit();
 
-      setSettings(preset.settings);
-      setBaselineSettings(preset.settings);
+      // Apply optics only; the card's size, padding, corners and type stay put.
+      setSettings((prev) => ({ ...prev, ...preset.settings }));
+      setBaselineSettings((prev) => ({ ...prev, ...preset.settings }));
       setActivePresetId(preset.id);
       setA11y((prev) => ({
         ...prev,
         colorScheme: preset.id === 'solar-light' ? 'light' : 'dark',
       }));
+      markPhysicsSync();
     },
-    [activePresetId, settings]
+    [cancelPendingSliderCommit, capturePreviousPhysics, markPhysicsSync]
   );
 
   const handleChangeA11y = useCallback(
@@ -369,6 +481,7 @@ export function App() {
 
   // 1-Click Auto-Fix Contrast handler
   const handleAutoFix = useCallback(() => {
+    cancelPendingSliderCommit();
     setBaselineSettings(settings);
     setAutoFixSnapshot({ ...settings });
     const fixed = computeAutoFixedSettings({
@@ -378,10 +491,13 @@ export function App() {
       region: sampleRegion,
       includeScrollingText,
       scrollOffset,
+      focalPoint: sampleInputRef.current.focalPoint,
     });
-    setSettings(fixed);
+    // Auto-Fix returns optics only; geometry/typography remain untouched.
+    setSettings((prev) => ({ ...prev, ...fixed }));
     setActivePresetId(null);
-    customSnapshotRef.current = null;
+    previousPhysicsRef.current = null;
+    markPhysicsSync();
   }, [
     settings,
     loadedImage,
@@ -389,16 +505,22 @@ export function App() {
     sampleRegion,
     includeScrollingText,
     scrollOffset,
+    cancelPendingSliderCommit,
+    markPhysicsSync,
   ]);
 
   const handleUndoAutoFix = useCallback(() => {
     if (!autoFixSnapshot) return;
-    const restored = { ...autoFixSnapshot };
-    setSettings(restored);
-    setBaselineSettings(restored);
+    cancelPendingSliderCommit();
+    // Undo restores only the pre-fix optics, so any geometry edited since the
+    // fix is preserved as well.
+    const restored = getGlassOptics(autoFixSnapshot);
+    setSettings((prev) => ({ ...prev, ...restored }));
+    setBaselineSettings((prev) => ({ ...prev, ...restored }));
     setActivePresetId(null);
     setAutoFixSnapshot(null);
-  }, [autoFixSnapshot]);
+    markPhysicsSync();
+  }, [autoFixSnapshot, cancelPendingSliderCommit, markPhysicsSync]);
 
   const handleDownloadAuditCard = useCallback(() => {
     downloadAuditCardPng({
@@ -457,7 +579,9 @@ export function App() {
           onSelectPreset={handleSelectPreset}
           settings={settings}
           a11y={a11y}
+          externalSyncToken={physicsSyncToken}
           onChangeSettings={handleChangeSettings}
+          onChangeTextColor={handleChangeTextColor}
           onSliderChange={handleSliderChange}
           onChangeA11y={handleChangeA11y}
           onCommitSampling={commitSampling}

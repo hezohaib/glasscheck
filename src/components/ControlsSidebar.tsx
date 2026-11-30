@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { ColorPickerPopover } from './ColorPickerPopover';
 import type {
   AccessibilityOverrides,
   FontWeightOption,
@@ -19,6 +20,7 @@ import { getConcentricInnerRadius } from '../utils/codeGenerator';
 import { applyGlassVars } from '../utils/liveGlassVars';
 
 type PresetId = GlassPreset['id'];
+type PickerId = 'tint' | 'text';
 
 type PuppertinoWindow = Window & {
   PuppertinoSliders?: { syncAll: () => void };
@@ -33,7 +35,11 @@ interface ControlsSidebarProps {
   onSelectPreset: (preset: GlassPreset | null) => void;
   settings: GlassSettings;
   a11y: AccessibilityOverrides;
+  /** Incremented on preset/auto-fix transitions to force a one-shot DOM sync. */
+  externalSyncToken: number;
   onChangeSettings: (patch: Partial<GlassSettings>) => void;
+  /** Text Color-only update; never touches glass state, presets or scheme. */
+  onChangeTextColor: (textColor: string) => void;
   onSliderChange: (patch: Partial<GlassSettings>) => void;
   onChangeA11y: (patch: Partial<AccessibilityOverrides>) => void;
   onCommitSampling: () => void;
@@ -65,8 +71,9 @@ const FONT_WEIGHTS: Array<{ label: string; value: FontWeightOption }> = [
 
 const HEX_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-// Stable transforms keep the zero-rerender slider rows memoized. Font Size
-// glides in fine steps but only ever commits a whole pixel to GlassSettings.
+// Stable transforms keep the zero-rerender slider rows memoized. Container
+// Padding rounds to whole pixels; Font Size has its own sub-pixel row so the
+// thumb can glide while the readout and state stay on exact integer steps.
 const identityValue = (value: number) => value;
 const roundWholeValue = (value: number) => Math.round(value);
 
@@ -77,12 +84,16 @@ export function ControlsSidebar({
   onSelectPreset,
   settings,
   a11y,
+  externalSyncToken,
   onChangeSettings,
+  onChangeTextColor,
   onSliderChange,
   onChangeA11y,
   onCommitSampling,
 }: ControlsSidebarProps) {
   const [mobileTab, setMobileTab] = useState<MobileTab>('physics');
+  // Only one custom color popover can be open at a time.
+  const [openPicker, setOpenPicker] = useState<PickerId | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
   const [tintDraft, setTintDraft] = useState({
     value: settings.tintColor,
@@ -167,6 +178,29 @@ export function ControlsSidebar({
     [stageRef]
   );
 
+  // One-shot sync for discrete transitions (preset on/off, auto-fix, undo).
+  // Drag ticks keep their own rAF path; this only fires when the container
+  // signals that React state just changed outside a drag.
+  const lastSyncTokenRef = useRef(externalSyncToken);
+  useEffect(() => {
+    if (lastSyncTokenRef.current === externalSyncToken) return;
+    lastSyncTokenRef.current = externalSyncToken;
+
+    const stage = stageRef.current;
+    if (stage) applyGlassVars(stage, settings, a11y);
+
+    const root = sidebarRef.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((input) => {
+      paintSliderFill(
+        input,
+        Number(input.value),
+        Number(input.min),
+        Number(input.max)
+      );
+    });
+  }, [externalSyncToken, settings, a11y, stageRef]);
+
   const liveBlur = useCallback(
     (v: number) => applyLiveSetting({ blur: v }),
     [applyLiveSetting]
@@ -227,12 +261,27 @@ export function ControlsSidebar({
     [onSliderChange]
   );
 
-  const commitHex = (raw: string, key: 'tintColor' | 'textColor') => {
+  // Glass Tint is a surface color, so paint --gc-tint-rgb on the stage in the
+  // same tick as the state update. Swatches and the custom picker both go
+  // through here, on desktop and mobile, with no render wait or white fill.
+  const handleTintColor = useCallback(
+    (tintColor: string) => {
+      applyLiveSetting({ tintColor });
+      onChangeSettings({ tintColor });
+    },
+    [applyLiveSetting, onChangeSettings]
+  );
+
+  const commitHex = (
+    raw: string,
+    key: 'tintColor' | 'textColor',
+    commit: (hex: string) => void
+  ) => {
     const normalized = raw.trim().startsWith('#')
       ? raw.trim()
       : `#${raw.trim()}`;
     if (HEX_PATTERN.test(normalized)) {
-      onChangeSettings({ [key]: normalized.toLowerCase() });
+      commit(normalized.toLowerCase());
     } else if (key === 'tintColor') {
       setTintDraft({ value: settings.tintColor, source: settings.tintColor });
     } else {
@@ -302,7 +351,7 @@ export function ControlsSidebar({
               label="Tint Opacity"
               value={Math.round(settings.tintOpacity * 100)}
               min={0}
-              max={95}
+              max={100}
               step={1}
               unit="%"
               onChange={setTintOpacity}
@@ -340,8 +389,10 @@ export function ControlsSidebar({
               onInputChange={(value) =>
                 setTintDraft({ value, source: settings.tintColor })
               }
-              onCommit={() => commitHex(tintInputValue, 'tintColor')}
-              onChangeColor={(hex) => onChangeSettings({ tintColor: hex })}
+              onCommit={() => commitHex(tintInputValue, 'tintColor', handleTintColor)}
+              onChangeColor={handleTintColor}
+              isOpen={openPicker === 'tint'}
+              onOpenPickerChange={setOpenPicker}
             />
           </section>
 
@@ -360,24 +411,25 @@ export function ControlsSidebar({
                   onInputChange={(value) =>
                     setTextDraft({ value, source: settings.textColor })
                   }
-                  onCommit={() => commitHex(textInputValue, 'textColor')}
-                  onChangeColor={(hex) => onChangeSettings({ textColor: hex })}
+                  onCommit={() =>
+                    commitHex(textInputValue, 'textColor', onChangeTextColor)
+                  }
+                  onChangeColor={onChangeTextColor}
+                  isOpen={openPicker === 'text'}
+                  onOpenPickerChange={setOpenPicker}
                 />
 
                 <div className="my-3 h-px bg-white/[0.08]" />
 
-                <JitterFreeSliderRow
-                  label="Font Size"
+                <FontSizeSliderRow
                   value={settings.fontSize}
                   min={13}
                   max={24}
-                  step={0.1}
                   unit="px"
+                  stageRef={stageRef}
                   onLiveValue={liveFontSize}
                   onCommitValue={setFontSize}
                   onCommit={onCommitSampling}
-                  formatValue={roundWholeValue}
-                  commitValue={roundWholeValue}
                 />
 
                 <div className="my-3 h-px bg-white/[0.08]" />
@@ -395,7 +447,7 @@ export function ControlsSidebar({
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <SectionLabel>Concentric Radius</SectionLabel>
-                <span className="rounded-md border border-white/[0.08] bg-[#18181B] px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-300">
+                <span className="font-mono text-[11px] tabular-nums text-white/60">
                   Inner:{' '}
                   <span ref={innerRadiusRef}>{`${innerRadius}px`}</span>
                 </span>
@@ -511,6 +563,8 @@ interface GlassTintWellProps {
   onInputChange: (value: string) => void;
   onCommit: () => void;
   onChangeColor: (hex: string) => void;
+  isOpen: boolean;
+  onOpenPickerChange: (id: PickerId | null) => void;
 }
 
 function tintIsLight(hex: string) {
@@ -539,36 +593,27 @@ function GlassTintWell({
   onInputChange,
   onCommit,
   onChangeColor,
+  isOpen,
+  onOpenPickerChange,
 }: GlassTintWellProps) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const slotRefs = useRef<Array<HTMLElement | null>>([]);
-  const tintColorInputRef = useRef<HTMLInputElement | null>(null);
   const [indicatorX, setIndicatorX] = useState<number | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const closePicker = useCallback(
+    () => onOpenPickerChange(null),
+    [onOpenPickerChange]
+  );
+  const togglePicker = () => {
+    onOpenPickerChange(isOpen ? null : 'tint');
+  };
 
   const presetIndex = TINT_SWATCHES.findIndex(
     (hex) => hex.toLowerCase() === value.toLowerCase()
   );
   const activeIndex = presetIndex === -1 ? TINT_SWATCHES.length : presetIndex;
   const customActive = presetIndex === -1;
-
-  // Anchor the native picker at the card's left edge so Chromium/Brave on
-  // Linux opens it fully inside the viewport instead of clipping on the right.
-  const openTintPicker = () => {
-    // Mobile taps hit the native input layered over the swatch; never fall
-    // back to programmatic click/showPicker below the desktop breakpoint.
-    if (window.matchMedia?.('(min-width: 1024px)').matches === false) return;
-    const input = tintColorInputRef.current;
-    if (!input) return;
-    try {
-      if (typeof input.showPicker === 'function') {
-        input.showPicker();
-        return;
-      }
-      input.click();
-    } catch {
-      input.click();
-    }
-  };
 
   useEffect(() => {
     const measure = () => {
@@ -601,39 +646,23 @@ function GlassTintWell({
   return (
     <div className="pt-4 lg:pt-1 lg:pb-5">
       <div className="relative rounded-2xl bg-[#2C2C2E] p-3 pb-4 ring-1 ring-white/[0.06]">
-        <input
-          ref={tintColorInputRef}
-          type="color"
-          value={value}
-          onChange={(event) => onChangeColor(event.currentTarget.value)}
-          onInput={(event) => onChangeColor(event.currentTarget.value)}
-          aria-label="Custom glass tint color picker"
-          aria-hidden="true"
-          tabIndex={-1}
-          style={{
-            position: 'absolute',
-            left: 0,
-            bottom: 0,
-            width: '1px',
-            height: '1px',
-            opacity: 0,
-            pointerEvents: 'none',
-          }}
-        />
         <div className="mb-2.5 flex items-center justify-between gap-3 text-xs">
           <span className="text-zinc-200">Glass Tint</span>
-          <input
-            type="text"
-            value={inputValue}
-            maxLength={7}
-            aria-label="Glass tint hex value"
-            onChange={(event) => onInputChange(event.target.value)}
-            onBlur={onCommit}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') onCommit();
-            }}
-            className="w-20 rounded-md border border-white/[0.06] bg-black/20 px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
-          />
+          <span className="font-mono text-[11px] tabular-nums text-white/60">
+            <input
+              type="text"
+              value={inputValue}
+              maxLength={7}
+              size={7}
+              aria-label="Glass tint hex value"
+              onChange={(event) => onInputChange(event.target.value)}
+              onBlur={onCommit}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') onCommit();
+              }}
+              className="m-0 w-[7ch] appearance-none border-0 bg-transparent p-0 text-center uppercase focus:outline-none"
+            />
+          </span>
         </div>
 
         <div ref={gridRef} className="relative grid grid-cols-6 gap-2 w-full">
@@ -669,17 +698,19 @@ function GlassTintWell({
             ref={(node) => {
               slotRefs.current[TINT_SWATCHES.length] = node;
             }}
-            className={`group relative z-10 aspect-square w-full min-w-0 ${
+            className={`relative z-10 aspect-square w-full min-w-0 ${
               customActive ? 'scale-[1.04]' : ''
             }`}
           >
             <button
+              ref={triggerRef}
               type="button"
-              onClick={openTintPicker}
-              aria-label="Custom glass tint color"
-              className="relative z-10 h-full w-full cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] group-active:scale-[0.94] motion-reduce:transition-none"
+              onClick={togglePicker}
+              aria-label="Custom glass tint color picker"
+              aria-expanded={isOpen}
+              className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none"
             >
-              <div
+              <span
                 aria-hidden="true"
                 className="absolute inset-0 rounded-[8px]"
                 style={{
@@ -695,14 +726,15 @@ function GlassTintWell({
                 style={{ backgroundColor: value }}
               />
             </button>
-            <input
-              type="color"
-              value={value}
-              onChange={(event) => onChangeColor(event.currentTarget.value)}
-              onInput={(event) => onChangeColor(event.currentTarget.value)}
-              aria-label="Custom glass tint color picker"
-              className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0 lg:hidden"
-            />
+            {isOpen && (
+              <ColorPickerPopover
+                value={value}
+                label="Glass Tint"
+                anchorRef={triggerRef}
+                onChange={onChangeColor}
+                onClose={closePicker}
+              />
+            )}
           </div>
         </div>
 
@@ -726,6 +758,8 @@ interface TextColorWellProps {
   onInputChange: (value: string) => void;
   onCommit: () => void;
   onChangeColor: (hex: string) => void;
+  isOpen: boolean;
+  onOpenPickerChange: (id: PickerId | null) => void;
 }
 
 function TextColorWell({
@@ -734,35 +768,27 @@ function TextColorWell({
   onInputChange,
   onCommit,
   onChangeColor,
+  isOpen,
+  onOpenPickerChange,
 }: TextColorWellProps) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const slotRefs = useRef<Array<HTMLElement | null>>([]);
-  const textColorInputRef = useRef<HTMLInputElement | null>(null);
   const [indicatorX, setIndicatorX] = useState<number | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const closePicker = useCallback(
+    () => onOpenPickerChange(null),
+    [onOpenPickerChange]
+  );
+  const togglePicker = () => {
+    onOpenPickerChange(isOpen ? null : 'text');
+  };
 
   const presetIndex = TEXT_SWATCHES.findIndex(
     (hex) => hex.toLowerCase() === value.toLowerCase()
   );
   const activeIndex = presetIndex === -1 ? TEXT_SWATCHES.length : presetIndex;
   const customActive = presetIndex === -1;
-
-  // Keep the native picker away from the right edge of the viewport.
-  const openTextPicker = () => {
-    // Mobile taps hit the native input layered over the swatch; never fall
-    // back to programmatic click/showPicker below the desktop breakpoint.
-    if (window.matchMedia?.('(min-width: 1024px)').matches === false) return;
-    const input = textColorInputRef.current;
-    if (!input) return;
-    try {
-      if (typeof input.showPicker === 'function') {
-        input.showPicker();
-        return;
-      }
-      input.click();
-    } catch {
-      input.click();
-    }
-  };
 
   useEffect(() => {
     const measure = () => {
@@ -794,40 +820,23 @@ function TextColorWell({
 
   return (
     <div>
-      <input
-        ref={textColorInputRef}
-        type="color"
-        value={value}
-        onChange={(event) => onChangeColor(event.currentTarget.value)}
-        onInput={(event) => onChangeColor(event.currentTarget.value)}
-        aria-label="Custom text color picker"
-        aria-hidden="true"
-        tabIndex={-1}
-        style={{
-          position: 'absolute',
-          left: 0,
-          bottom: 0,
-          width: '1px',
-          height: '1px',
-          opacity: 0,
-          pointerEvents: 'none',
-        }}
-      />
-
       <div className="mb-2.5 flex items-center justify-between gap-3 text-xs">
         <span className="text-zinc-200">Text Color</span>
-        <input
-          type="text"
-          value={inputValue}
-          maxLength={7}
-          aria-label="Text color hex value"
-          onChange={(event) => onInputChange(event.target.value)}
-          onBlur={onCommit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') onCommit();
-          }}
-          className="w-20 rounded-md border border-white/[0.06] bg-black/20 px-2 py-0.5 text-right font-mono text-[11px] uppercase tabular-nums text-zinc-200 focus:border-white/20 focus:outline-none"
-        />
+        <span className="font-mono text-[11px] tabular-nums text-white/60">
+          <input
+            type="text"
+            value={inputValue}
+            maxLength={7}
+            size={7}
+            aria-label="Text color hex value"
+            onChange={(event) => onInputChange(event.target.value)}
+            onBlur={onCommit}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') onCommit();
+            }}
+            className="m-0 w-[7ch] appearance-none border-0 bg-transparent p-0 text-center uppercase focus:outline-none"
+          />
+        </span>
       </div>
 
       <div ref={gridRef} className="relative grid grid-cols-6 gap-2 w-full">
@@ -863,17 +872,19 @@ function TextColorWell({
           ref={(node) => {
             slotRefs.current[TEXT_SWATCHES.length] = node;
           }}
-          className={`group relative z-10 aspect-square w-full min-w-0 ${
+          className={`relative z-10 aspect-square w-full min-w-0 ${
             customActive ? 'scale-[1.04]' : ''
           }`}
         >
           <button
+            ref={triggerRef}
             type="button"
-            onClick={openTextPicker}
-            aria-label="Custom text color"
-            className="relative z-10 h-full w-full cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] group-active:scale-[0.94] motion-reduce:transition-none"
+            onClick={togglePicker}
+            aria-label="Custom text color picker"
+            aria-expanded={isOpen}
+            className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-[8px] p-0 shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.94] motion-reduce:transition-none"
           >
-            <div
+            <span
               aria-hidden="true"
               className="absolute inset-0 rounded-[8px]"
               style={{
@@ -889,14 +900,15 @@ function TextColorWell({
               style={{ backgroundColor: value }}
             />
           </button>
-          <input
-            type="color"
-            value={value}
-            onChange={(event) => onChangeColor(event.currentTarget.value)}
-            onInput={(event) => onChangeColor(event.currentTarget.value)}
-            aria-label="Custom text color picker"
-            className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0 lg:hidden"
-          />
+          {isOpen && (
+            <ColorPickerPopover
+              value={value}
+              label="Text Color"
+              anchorRef={triggerRef}
+              onChange={onChangeColor}
+              onClose={closePicker}
+            />
+          )}
         </div>
       </div>
 
@@ -1182,6 +1194,9 @@ const JitterFreeSliderRow = memo(function JitterFreeSliderRow({
   const frameRef = useRef<number | null>(null);
   const pendingValueRef = useRef(value);
   const dirtyRef = useRef(false);
+  // Last value React actually owns. Our own commit claims it before setState,
+  // so the echoing prop cannot repaint the DOM with a frame-old value.
+  const stateValueRef = useRef(value);
   // Written once. React never repaints the fill while a drag is active.
   const initialStyleRef = useRef<React.CSSProperties>(
     sliderFillStyle(value, min, max)
@@ -1218,7 +1233,8 @@ const JitterFreeSliderRow = memo(function JitterFreeSliderRow({
   }, [min, max, unit, formatValue, onLiveValue]);
 
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Avoid floating-point noise from the fine font-size step.
+    // Use the browser's stepped value, never a raw pointer percentage that can
+    // sit one step behind the DOM on the final tick before release.
     pendingValueRef.current =
       Math.round(Number(e.currentTarget.value) * 100) / 100;
     dirtyRef.current = true;
@@ -1227,14 +1243,64 @@ const JitterFreeSliderRow = memo(function JitterFreeSliderRow({
     }
   };
 
-  // External changes (presets, undo, auto-fix) sync the uncontrolled input.
-  // While dragging, the DOM value stays authoritative so a throttled/stale
-  // React value can never snap the thumb back mid-drag.
+  // Flush queued visual work instead of discarding it: the last input tick
+  // before a release must still reach the fill, readout and live glass vars.
+  const flushPendingFrame = useCallback(() => {
+    if (frameRef.current === null) return;
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = null;
+    paintLiveFrame();
+  }, [paintLiveFrame]);
+
+  // Single idempotent commit path for pointerup, pointercancel, touchend,
+  // keyup, blur and the browser's final native `change` (which may arrive
+  // after pointerup with a fresher stepped DOM value). Every visual surface
+  // is painted from the exact value handed to React and the sampler.
+  const commitFinalValue = useCallback(() => {
+    flushPendingFrame();
+    const el = inputRef.current;
+    if (!el) return;
+    const domValue = Number(el.value);
+    const finalValue = commitValue(
+      Number.isFinite(domValue) ? domValue : pendingValueRef.current
+    );
+    pendingValueRef.current = finalValue;
+    dirtyRef.current = false;
+    draggingRef.current = false;
+    if (el.value !== String(finalValue)) el.value = String(finalValue);
+    const previousStateValue = stateValueRef.current;
+    stateValueRef.current = finalValue;
+    paintLiveFrame();
+    if (finalValue !== previousStateValue) {
+      onCommitValue(finalValue);
+      onCommit();
+    }
+  }, [commitValue, flushPendingFrame, onCommit, onCommitValue, paintLiveFrame]);
+
+  // Native `change` is the browser's own commit signal for range inputs.
+  // Listening on the element keeps it independent of React's input-event
+  // onChange, so a late final step can never be left only in the DOM.
   useEffect(() => {
     const el = inputRef.current;
-    if (!el || draggingRef.current) return;
+    if (!el) return;
+    el.addEventListener('change', commitFinalValue);
+    return () => el.removeEventListener('change', commitFinalValue);
+  }, [commitFinalValue]);
+
+  // External changes (presets, undo, auto-fix) sync the uncontrolled input.
+  // Our own committed value is already on the DOM, so skip that echo: a stale
+  // React render from one frame earlier must never reset the thumb/readout.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || value === stateValueRef.current) return;
+    stateValueRef.current = value;
+    if (draggingRef.current) return;
     pendingValueRef.current = value;
     dirtyRef.current = false;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
     if (el.value !== String(value)) el.value = String(value);
     paintSliderFill(el, value, min, max);
     const textNode = readoutRef.current?.firstChild;
@@ -1246,26 +1312,10 @@ const JitterFreeSliderRow = memo(function JitterFreeSliderRow({
   };
 
   const finishDrag = () => {
-    if (!draggingRef.current && !dirtyRef.current) return;
-    draggingRef.current = false;
-    if (frameRef.current !== null) {
-      cancelAnimationFrame(frameRef.current);
-      frameRef.current = null;
+    if (!draggingRef.current && !dirtyRef.current && frameRef.current === null) {
+      return;
     }
-    // A tap/click with no input tick has nothing to commit.
-    if (!dirtyRef.current) return;
-    // Paint the final (rounded for Font Size) value first, then hand ownership
-    // back to React. Both pointer and touch release paths land here.
-    const finalValue = commitValue(pendingValueRef.current);
-    pendingValueRef.current = finalValue;
-    dirtyRef.current = false;
-    const el = inputRef.current;
-    if (el && el.value !== String(finalValue)) el.value = String(finalValue);
-    paintLiveFrame();
-    if (finalValue !== value) {
-      onCommitValue(finalValue);
-      onCommit();
-    }
+    commitFinalValue();
   };
 
   return (
@@ -1292,6 +1342,187 @@ const JitterFreeSliderRow = memo(function JitterFreeSliderRow({
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         onMouseUp={finishDrag}
+        onTouchEnd={finishDrag}
+        onKeyUp={finishDrag}
+        onBlur={finishDrag}
+        style={initialStyleRef.current}
+        data-p-lens="clear"
+        className={`p-sys-green p-slider touch-none${
+          touchSlider ? ' p-slider-touch' : ''
+        } w-full`}
+      />
+    </div>
+  );
+});
+
+interface FontSizeSliderRowProps {
+  value: number;
+  min: number;
+  max: number;
+  unit: string;
+  /** Stage node that owns --gc-font-size; written imperatively during a drag. */
+  stageRef: RefObject<HTMLDivElement | null>;
+  /** DOM-only glass write, including --gc-font-size, on the newest integer. */
+  onLiveValue: (val: number) => void;
+  /** Deduped React state commit, only for a new whole-pixel value. */
+  onCommitValue: (val: number) => void;
+  /** Flushes the throttled commit and samples the final value. */
+  onCommit: () => void;
+}
+
+/**
+ * Whole-pixel typography slider with a continuously gliding thumb. The range
+ * advances in 0.05px increments, but the readout, preview text and React state
+ * always use Math.round(rawVal). Every drag tick paints the fill, readout and
+ * --gc-font-size straight to the DOM; React never re-renders per raw tick.
+ */
+const FontSizeSliderRow = memo(function FontSizeSliderRow({
+  value,
+  min,
+  max,
+  unit,
+  stageRef,
+  onLiveValue,
+  onCommitValue,
+  onCommit,
+}: FontSizeSliderRowProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const readoutRef = useRef<HTMLSpanElement | null>(null);
+  const isDraggingRef = useRef(false);
+  // Last whole-pixel value handed to React. Guards against repeat commits.
+  const lastCommittedRef = useRef(value);
+  const snappedRef = useRef(value);
+  const syncedValueRef = useRef(value);
+  // Guards the native `change` echo that follows pointerup/touchend.
+  const flushedSnapRef = useRef<number | null>(null);
+  // Written once. React never repaints the fill while a drag is active.
+  const initialStyleRef = useRef<React.CSSProperties>(
+    sliderFillStyle(value, min, max)
+  );
+  const [touchSlider, setTouchSlider] = useState(false);
+
+  // Puppertino's touch variant is a class, not a Tailwind utility, so opt in
+  // below the desktop breakpoint without changing the slider markup.
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setTouchSlider(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  const paintSnapped = useCallback(
+    (snapped: number) => {
+      const el = inputRef.current;
+      if (el) {
+        if (el.value !== String(snapped)) el.value = String(snapped);
+        paintSliderFill(el, snapped, min, max);
+      }
+      const textNode = readoutRef.current?.firstChild;
+      if (textNode) textNode.nodeValue = `${snapped}${unit}`;
+      stageRef.current?.style.setProperty('--gc-font-size', `${snapped}px`);
+      onLiveValue(snapped);
+    },
+    [min, max, unit, stageRef, onLiveValue]
+  );
+
+  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawVal = Number(e.currentTarget.value);
+    const snapped = Math.round(rawVal);
+    snappedRef.current = snapped;
+    flushedSnapRef.current = null;
+
+    // Same-frame DOM writes: the fill follows the raw sub-pixel thumb while
+    // the readout and preview text stay on exact whole pixels. No setState.
+    paintSliderFill(e.currentTarget, rawVal, min, max);
+    const textNode = readoutRef.current?.firstChild;
+    if (textNode) textNode.nodeValue = `${snapped}${unit}`;
+    stageRef.current?.style.setProperty('--gc-font-size', `${snapped}px`);
+    onLiveValue(snapped);
+
+    if (snapped !== lastCommittedRef.current) {
+      lastCommittedRef.current = snapped;
+      onCommitValue(snapped);
+    }
+  };
+
+  // One idempotent release path: snap the thumb/fill to the exact integer,
+  // paint every visual surface from it, then flush React state and sampling.
+  const finishDrag = useCallback(() => {
+    if (!isDraggingRef.current && flushedSnapRef.current !== null) return;
+    const el = inputRef.current;
+    const rawVal = el ? Number(el.value) : snappedRef.current;
+    const snapped = Math.round(
+      Number.isFinite(rawVal) ? rawVal : snappedRef.current
+    );
+    snappedRef.current = snapped;
+    flushedSnapRef.current = snapped;
+    isDraggingRef.current = false;
+    paintSnapped(snapped);
+    if (snapped !== lastCommittedRef.current) {
+      lastCommittedRef.current = snapped;
+      onCommitValue(snapped);
+    }
+    onCommit();
+  }, [paintSnapped, onCommitValue, onCommit]);
+
+  // Native `change` is the browser's own commit signal for range inputs. It
+  // may arrive after pointerup with a fresher stepped DOM value, so it uses
+  // the same snapping path instead of restoring the raw sub-pixel position.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.addEventListener('change', finishDrag);
+    return () => el.removeEventListener('change', finishDrag);
+  }, [finishDrag]);
+
+  // React echoes from throttled commits are already painted on the DOM. Only
+  // adopt a genuinely different external value, and never while dragging.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || isDraggingRef.current) return;
+    if (value === syncedValueRef.current) return;
+    syncedValueRef.current = value;
+    if (value === lastCommittedRef.current) return;
+    lastCommittedRef.current = value;
+    snappedRef.current = value;
+    flushedSnapRef.current = null;
+    if (el.value !== String(value)) el.value = String(value);
+    paintSliderFill(el, value, min, max);
+    const textNode = readoutRef.current?.firstChild;
+    if (textNode) textNode.nodeValue = `${value}${unit}`;
+    stageRef.current?.style.setProperty('--gc-font-size', `${value}px`);
+    onLiveValue(value);
+  }, [value, min, max, unit, stageRef, onLiveValue]);
+
+  const startDrag = () => {
+    isDraggingRef.current = true;
+    flushedSnapRef.current = null;
+  };
+
+  return (
+    <div className="gc-pp-slider-row touch-none select-none space-y-1.5">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="text-zinc-300">Font Size</span>
+        <span
+          ref={readoutRef}
+          className="font-mono text-[11px] tabular-nums text-zinc-400"
+        >
+          {`${value}${unit}`}
+        </span>
+      </div>
+      <input
+        ref={inputRef}
+        type="range"
+        min={min}
+        max={max}
+        step={0.05}
+        defaultValue={value}
+        onChange={handleInput}
+        onPointerDown={startDrag}
+        onTouchStart={startDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
         onTouchEnd={finishDrag}
         onKeyUp={finishDrag}
         onBlur={finishDrag}

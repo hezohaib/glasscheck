@@ -1,5 +1,6 @@
 import type { AccessibilityOverrides, GlassSettings } from '../types/glass';
 import { getConcentricInnerRadius } from './codeGenerator';
+import { hexToRgb } from './contrast';
 import { resolveEffectiveGlass } from './pixelSampler';
 
 export type GlassVarMap = Record<string, string>;
@@ -13,10 +14,13 @@ export function buildGlassVars(
   settings: GlassSettings,
   a11y: AccessibilityOverrides
 ): GlassVarMap {
-  const { tintRgb, effectiveOpacity, effectiveBlur } = resolveEffectiveGlass(
+  const { effectiveOpacity, effectiveBlur } = resolveEffectiveGlass(
     settings,
     a11y
   );
+  // Glass Tint owns the surface color outright. No accessibility scheme may
+  // substitute a white fill here, or dark tints would vanish from the card.
+  const tintRgb = hexToRgb(settings.tintColor);
   const effectiveBorderOpacity = a11y.increaseContrast
     ? Math.max(settings.borderOpacity, 0.85)
     : settings.borderOpacity;
@@ -24,7 +28,6 @@ export function buildGlassVars(
     settings.outerRadius,
     settings.padding
   );
-  const textColor = a11y.colorScheme === 'light' ? '#0f172a' : settings.textColor;
   const backdrop =
     effectiveBlur > 0
       ? `blur(${effectiveBlur}px) saturate(${settings.saturation}%)`
@@ -41,7 +44,6 @@ export function buildGlassVars(
     '--gc-inner-radius': `${innerRadius}px`,
     '--gc-padding': `${settings.padding}px`,
     '--gc-font-size': `${settings.fontSize}px`,
-    '--gc-text': textColor,
     '--gc-backdrop': backdrop,
   };
 }

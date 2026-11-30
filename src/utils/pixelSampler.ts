@@ -30,6 +30,8 @@ export interface SamplerInput {
   region: SampleRegion;
   includeScrollingText: boolean;
   scrollOffset: number;
+  /** Normalized CSS object-position focal point (0..1) for cover cropping. */
+  focalPoint?: { x: number; y: number };
 }
 
 export interface BackdropSamplePoint {
@@ -106,16 +108,11 @@ export function getRequiredApcaLc(
 export function resolveEffectiveGlass(
   settings: GlassSettings,
   a11y: AccessibilityOverrides
-): { tintRgb: RGB; effectiveOpacity: number; textRgb: RGB; effectiveBlur: number } {
-  const baseTint =
-    a11y.colorScheme === 'light'
-      ? hexToRgb('#f8fafc')
-      : hexToRgb(settings.tintColor);
-
-  const baseText =
-    a11y.colorScheme === 'light'
-      ? hexToRgb('#0f172a')
-      : hexToRgb(settings.textColor);
+): { tintRgb: RGB; effectiveOpacity: number; effectiveBlur: number } {
+  // Glass surface resolution never reads Text Color, and no color scheme
+  // overrides Glass Tint. The foreground is resolved separately by
+  // getForegroundRgb() for text/contrast math only.
+  const baseTint = hexToRgb(settings.tintColor);
 
   let effectiveOpacity = settings.tintOpacity;
   let effectiveBlur = settings.blur;
@@ -130,19 +127,25 @@ export function resolveEffectiveGlass(
   return {
     tintRgb: baseTint,
     effectiveOpacity,
-    textRgb: baseText,
     effectiveBlur,
   };
 }
 
+/** Foreground-only accessor: preview text and WCAG/APCA math, never surfaces. */
+export function getForegroundRgb(settings: GlassSettings): RGB {
+  return hexToRgb(settings.textColor);
+}
+
 /**
- * Draws the wallpaper using CSS object-cover geometry centered in the target box.
+ * Draws the wallpaper using the exact CSS object-cover + object-position
+ * geometry applied by WorkbenchStage, including responsive focal offsets.
  */
 function drawImageCover(
   ctx: CanvasRenderingContext2D,
   source: HTMLImageElement | HTMLCanvasElement,
   targetWidth: number,
-  targetHeight: number
+  targetHeight: number,
+  focalPoint: { x: number; y: number } = { x: 0.5, y: 0.5 }
 ): void {
   const srcWidth =
     source instanceof HTMLImageElement
@@ -161,8 +164,15 @@ function drawImageCover(
   const scale = Math.max(targetWidth / srcWidth, targetHeight / srcHeight);
   const drawWidth = srcWidth * scale;
   const drawHeight = srcHeight * scale;
-  const offsetX = (targetWidth - drawWidth) / 2;
-  const offsetY = (targetHeight - drawHeight) / 2;
+
+  // object-position allocates the cropped overflow by its percentage value.
+  // 50% centers the old behavior; 0% / 100% pin to the start / end edges.
+  const overflowX = drawWidth - targetWidth;
+  const overflowY = drawHeight - targetHeight;
+  const focusX = Math.max(0, Math.min(1, focalPoint.x));
+  const focusY = Math.max(0, Math.min(1, focalPoint.y));
+  const offsetX = overflowX > 0 ? -overflowX * focusX : 0;
+  const offsetY = overflowY > 0 ? -overflowY * focusY : 0;
 
   ctx.drawImage(source, offsetX, offsetY, drawWidth, drawHeight);
 }
@@ -248,7 +258,13 @@ export function extractBlurredBackdropSamples(
   baseCtx.fillRect(0, 0, canvasWidth, canvasHeight);
 
   if (input.imageSource) {
-    drawImageCover(baseCtx, input.imageSource, canvasWidth, canvasHeight);
+    drawImageCover(
+      baseCtx,
+      input.imageSource,
+      canvasWidth,
+      canvasHeight,
+      input.focalPoint
+    );
   }
 
   if (input.includeScrollingText) {
@@ -335,10 +351,11 @@ export function sampleGlassContrast(input: SamplerInput): ContrastMetrics {
     };
   }
 
-  const { tintRgb, effectiveOpacity, textRgb } = resolveEffectiveGlass(
+  const { tintRgb, effectiveOpacity } = resolveEffectiveGlass(
     input.settings,
     input.a11y
   );
+  const textRgb = getForegroundRgb(input.settings);
 
   let ratioSum = 0;
   let worstCaseRatio = Infinity;

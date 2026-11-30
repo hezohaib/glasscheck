@@ -89,6 +89,18 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
             until part of the surface sits over each side; the worst-case score
             comes from that region, not a flattering average.
           </p>
+          <div class="mt-6 border-l-2 border-white/[0.14] pl-4 py-0.5">
+            <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-white/40">
+              On the wallpaper stage
+            </p>
+            <p class="mt-2 text-[14px] leading-6 text-white/70">
+              Drag the glass card freely anywhere on the wallpaper — park it on
+              blown highlights, then on deep shadows. Those two extremes are the
+              states that actually break legibility, not the flattering center
+              of the image. Switch presets below to check each real component
+              shape.
+            </p>
+          </div>
           <ol class="mt-4 space-y-3 text-[15px] leading-7 text-white/70">
             <li>
               Switch the component preset — <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-white/85">Control</code>,
@@ -131,8 +143,8 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
                   <th class="py-2 font-medium">APCA</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr class="border-b border-white/[0.08]">
+              <tbody class="divide-y divide-white/[0.08]">
+                <tr>
                   <th
                     scope="row"
                     class="py-3 pr-4 align-top font-medium text-white/90"
@@ -171,6 +183,43 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
             surface can pass WCAG and still feel hard to read. If either score
             drops, fix the surface.
           </p>
+          <div class="mt-6 border-l-2 border-[#FF3B30]/80 pl-4 py-0.5">
+            <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-[#FF3B30]/85">
+              Red contrast beacon
+            </p>
+            <p class="mt-2 text-[14px] leading-6 text-white/70">
+              Live pixels are sampled behind the glass. Whenever contrast drops
+              below <code class="font-mono text-white/85">WCAG &lt; 3.5:1</code> or
+              <code class="font-mono text-white/85">APCA &lt; Lc 45</code>, the red
+              target beacon glides to the worst-contrast spot. Hover or tap it to
+              inspect <code class="font-mono text-white/85">Sampled Glass</code> and
+              <code class="font-mono text-white/85">Text</code> hex values.
+            </p>
+
+            <div
+              class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2"
+              role="note"
+              aria-label="Beacon telemetry at the worst-contrast spot"
+            >
+              <span
+                class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#FF3B30]/55 bg-[#FF3B30]/[0.07] shadow-[0_0_0_3px_rgba(255,59,48,0.08)]"
+                aria-hidden="true"
+              >
+                <span class="h-2 w-2 rounded-full bg-[#FF3B30]"></span>
+              </span>
+              <span class="font-mono text-[12px] leading-5 text-white/55">
+                <span class="text-white/40">Sampled</span>
+                <span class="text-white/85">#BFBAB6</span>
+                <span class="mx-1 text-white/30">→</span>
+                <span class="text-white/40">Text</span>
+                <span class="text-white/85">#FFFFFF</span>
+                <span class="mx-1.5 text-white/25">•</span>
+                <span class="text-[#FF3B30]/90">2.13:1</span>
+                <span class="mx-1 text-white/30">/</span>
+                <span class="text-white/80">Lc 46.4</span>
+              </span>
+            </div>
+          </div>
         </section>
 
         <section class="mt-10 border-t border-white/[0.08] pt-8">
@@ -179,19 +228,116 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
             Dialing in Glass Physics &amp; Auto-Fix
           </h2>
           <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Start with Blur around <code class="font-mono text-white/85">16–24px</code>,
-            Tint Opacity at <code class="font-mono text-white/85">14–28%</code>, and Saturation at <code class="font-mono text-white/85">140–180%</code>.
-            That range keeps the material visible without wiping out the content
-            underneath. Treat Specular Edge Glow as a rim light: a thin highlight
-            separates the layer from the wallpaper, but a bright halo pulls
-            attention away from the text.
+            Keep the material visible without wiping out the content underneath.
+            These ranges hold up across bright and dark wallpapers:
           </p>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
+
+          <div class="mt-5 overflow-x-auto">
+            <table class="w-full border-collapse text-left text-[14px] leading-6">
+              <thead>
+                <tr
+                  class="border-b border-white/[0.08] text-[11px] font-medium uppercase tracking-[0.08em] text-white/40"
+                >
+                  <th class="py-2 pr-4 font-medium">Parameter</th>
+                  <th class="py-2 font-medium">Target</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/[0.08]">
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Blur</th>
+                  <td class="py-3 align-top text-white/65">
+                    <code class="font-mono text-white/85">16–24px</code> — abstract
+                    the wallpaper without smearing text.
+                  </td>
+                </tr>
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Tint Opacity</th>
+                  <td class="py-3 align-top text-white/65">
+                    <code class="font-mono text-white/85">14–28%</code> — darken
+                    enough to hold type while keeping the glass transparent.
+                  </td>
+                </tr>
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Saturation</th>
+                  <td class="py-3 align-top text-white/65">
+                    <code class="font-mono text-white/85">140–180%</code> — keep
+                    color in the material without oversaturating the content.
+                  </td>
+                </tr>
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Specular Edge Glow</th>
+                  <td class="py-3 align-top text-white/65">
+                    A thin rim light separates the layer from the wallpaper; a
+                    bright halo pulls attention away from the text.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="mt-6 text-[15px] leading-7 text-white/70">
             Auto-Fix solves for the smallest tint change that clears the live
             contrast targets, so you are not guessing at opacity. Undo Fix
             returns to the original settings; toggling between the two is the
             quickest way to see what the fix cost in glassiness.
           </p>
+
+          <div class="mt-5 overflow-x-auto">
+            <table class="w-full border-collapse text-left text-[14px] leading-6">
+              <thead>
+                <tr
+                  class="border-b border-white/[0.08] text-[11px] font-medium uppercase tracking-[0.08em] text-white/40"
+                >
+                  <th class="py-2 pr-4 font-medium">Workflow</th>
+                  <th class="py-2 font-medium">Interaction</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/[0.08]">
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Stress test</th>
+                  <td class="py-3 align-top text-white/65">
+                    Free-drag the glass across wallpaper highlights and shadows
+                    to find the worst-case pixels.
+                  </td>
+                </tr>
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Auto-Fix</th>
+                  <td class="py-3 align-top text-white/65">
+                    Geometry-safe: only tint opacity and text color change. Radii,
+                    padding, and typography stay put.
+                  </td>
+                </tr>
+                <tr>
+                  <th
+                    scope="row"
+                    class="py-3 pr-4 align-top font-medium text-white/90"
+                  >Export</th>
+                  <td class="py-3 align-top text-white/65">
+                    Copy CSS takes the tuned values, including concentric radii,
+                    straight into code.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section class="mt-10 border-t border-white/[0.08] pt-8">
@@ -207,23 +353,68 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
             class="mt-4 border-l border-white/[0.14] pl-4 font-mono text-[14px] leading-7 text-white/90"
           >
             Inner Radius = Outer Radius − Container Padding<br />
-            <span class="text-white/55">24px − 12px = 12px</span>
+            <span class="text-white/55">40px − 14px = 26px</span>
           </p>
 
-          <div class="mt-5 flex items-center gap-5">
+          <div class="mt-7 flex flex-wrap items-center gap-x-10 gap-y-6">
             <div
-              class="h-20 w-28 rounded-[24px] border border-white/20 p-3"
-              aria-hidden="true"
+              class="relative h-[124px] w-[200px] shrink-0"
+              role="img"
+              aria-label="Concentric corner cutaway: outer radius 40 pixels, padding 14 pixels, inner radius 26 pixels"
             >
+              <!-- Both arcs are centered on the same point (40, 40). -->
               <div
-                class="h-full w-full rounded-[12px] border border-white/[0.14] bg-white/[0.02]"
+                class="absolute left-[40px] top-0 h-full border-l border-dashed border-white/[0.08]"
+                aria-hidden="true"
               ></div>
+              <div
+                class="absolute left-0 top-[40px] w-full border-t border-dashed border-white/[0.08]"
+                aria-hidden="true"
+              ></div>
+              <div
+                class="absolute inset-0 rounded-tl-[40px] border-l border-t border-white/30"
+                aria-hidden="true"
+              ></div>
+              <div
+                class="absolute left-[14px] top-[14px] h-[110px] w-[186px] rounded-tl-[26px] border-l border-t border-white/[0.28]"
+                aria-hidden="true"
+              ></div>
+              <div
+                class="absolute left-[39px] top-[39px] h-[2px] w-[2px] rounded-full bg-white/40"
+                aria-hidden="true"
+              ></div>
+              <!-- Dimension ticks across the 14px padding gap. -->
+              <div
+                class="absolute left-0 top-[76px] flex h-[7px] w-[14px] items-center"
+                aria-hidden="true"
+              >
+                <span class="h-[7px] w-px bg-white/35"></span>
+                <span class="h-px flex-1 border-t border-dashed border-white/35"></span>
+                <span class="h-[7px] w-px bg-white/35"></span>
+              </div>
+              <div
+                class="absolute left-[76px] top-0 flex h-[14px] w-[7px] flex-col items-center"
+                aria-hidden="true"
+              >
+                <span class="h-px w-[7px] bg-white/35"></span>
+                <span class="h-px flex-1 border-l border-dashed border-white/35"></span>
+                <span class="h-px w-[7px] bg-white/35"></span>
+              </div>
             </div>
-            <p class="text-sm leading-6 text-white/55">
-              Outer 24px, inner 12px. The curves stay parallel because the
-              padding is subtracted from the radius.
-            </p>
+
+            <div
+              class="w-full max-w-[240px] divide-y divide-white/[0.08] font-mono text-[12px] leading-6 text-white/50"
+            >
+              <p class="py-2">R_outer = <span class="text-white/90">40px</span></p>
+              <p class="py-2">Padding = <span class="text-white/90">14px</span></p>
+              <p class="py-2">R_inner = <span class="text-white/90">26px</span></p>
+            </div>
           </div>
+
+          <p class="mt-5 text-[13px] leading-6 text-white/50">
+            Both curves share one center. They stay parallel because the padding
+            is subtracted from the outer radius.
+          </p>
         </section>
 
         <section class="mt-10 border-t border-white/[0.08] pt-8">

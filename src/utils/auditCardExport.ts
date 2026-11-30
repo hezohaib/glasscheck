@@ -4,7 +4,7 @@ import type {
   GlassSettings,
 } from '../types/glass';
 import { hexToRgb } from './contrast';
-import { resolveEffectiveGlass } from './pixelSampler';
+import { getForegroundRgb, resolveEffectiveGlass } from './pixelSampler';
 
 export interface AuditCardInput {
   imageSource: HTMLImageElement | null;
@@ -107,10 +107,11 @@ export function downloadAuditCardPng(input: AuditCardInput): void {
   const cardX = previewX + (previewW - cardW) / 2;
   const cardY = previewY + (previewH - cardH) / 2;
 
-  const { tintRgb, effectiveOpacity, textRgb, effectiveBlur } = resolveEffectiveGlass(
+  const { tintRgb, effectiveOpacity, effectiveBlur } = resolveEffectiveGlass(
     input.settings,
     input.a11y
   );
+  const textRgb = getForegroundRgb(input.settings);
 
   ctx.save();
   ctx.beginPath();

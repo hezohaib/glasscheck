@@ -1,16 +1,16 @@
 import type {
   AccessibilityOverrides,
+  GlassOptics,
   GlassSettings,
 } from '../types/glass';
 import {
   blendOverBackdrop,
   getApcaContrast,
-  getRelativeLuminance,
   getWcagContrastRatio,
-  hexToRgb,
 } from './contrast';
 import {
   extractBlurredBackdropSamples,
+  getForegroundRgb,
   getRequiredApcaLc,
   resolveEffectiveGlass,
   type SampleRegion,
@@ -23,14 +23,18 @@ export interface AutoFixInput {
   region: SampleRegion;
   includeScrollingText: boolean;
   scrollOffset: number;
+  focalPoint?: { x: number; y: number };
   targetLevel?: 'AA' | 'AAA';
 }
 
 /**
  * Finds the minimum tint opacity (and optimal glass tint polarity) needed
  * so worst-case WCAG 2.1 & APCA scores pass across the entire backdrop.
+ *
+ * Returns an optics-only patch: card geometry and typography are never
+ * touched by Auto-Fix, even when no passing tint is found.
  */
-export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
+export function computeAutoFixedSettings(input: AutoFixInput): GlassOptics {
   const isLargeText =
     input.settings.fontSize >= 24 ||
     (input.settings.fontSize >= 19 && input.settings.fontWeight >= 700);
@@ -47,10 +51,33 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
     input.settings.fontWeight
   );
 
-  const textLum = getRelativeLuminance(hexToRgb(input.settings.textColor));
-  const optimalTintColor = textLum > 0.45 ? '#09090b' : '#fafafa';
+  // Text Color is only the foreground input to the contrast math below.
+  // Tint polarity is chosen by measured WCAG/APCA scores, never by a
+  // luminance/darkness check on the text color.
+  const textRgb = getForegroundRgb(input.settings);
+  const candidateTints = Array.from(
+    new Set([input.settings.tintColor, '#fafafa', '#09090b'])
+  );
+  let bestTint = input.settings.tintColor;
+  let bestRatio = -1;
 
   const optimalBlur = Math.max(input.settings.blur, 22);
+
+  /**
+   * Every candidate is expressed as optics only; geometry/typography stay on
+   * the caller's settings object and are never rewritten by the solver.
+   */
+  const opticsFor = (
+    tintColor: string,
+    tintOpacity: number,
+    borderOpacity = input.settings.borderOpacity
+  ): GlassOptics => ({
+    blur: optimalBlur,
+    tintColor,
+    tintOpacity,
+    saturation: input.settings.saturation,
+    borderOpacity,
+  });
 
   const baseSamples = extractBlurredBackdropSamples(
     {
@@ -60,23 +87,20 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
       region: input.region,
       includeScrollingText: input.includeScrollingText,
       scrollOffset: input.scrollOffset,
+      focalPoint: input.focalPoint,
     },
     input.a11y.reduceTransparency ? 0 : optimalBlur
   );
-
-  const candidateTints = [input.settings.tintColor, optimalTintColor];
 
   for (const candidateTint of candidateTints) {
     for (let step = 10; step <= 96; step += 2) {
       const candidateOpacity = Number((step / 100).toFixed(2));
       const candidateSettings: GlassSettings = {
         ...input.settings,
-        blur: optimalBlur,
-        tintColor: candidateTint,
-        tintOpacity: candidateOpacity,
+        ...opticsFor(candidateTint, candidateOpacity),
       };
 
-      const { tintRgb, effectiveOpacity, textRgb } = resolveEffectiveGlass(
+      const { tintRgb, effectiveOpacity } = resolveEffectiveGlass(
         candidateSettings,
         input.a11y
       );
@@ -99,17 +123,20 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassSettings {
 
       const apcaScore = getApcaContrast(textRgb, worstBackdrop);
 
+      if (worstRatio > bestRatio) {
+        bestRatio = worstRatio;
+        bestTint = candidateTint;
+      }
+
       if (worstRatio >= targetRatio && Math.abs(apcaScore) >= targetApca) {
-        return candidateSettings;
+        return opticsFor(candidateTint, candidateOpacity);
       }
     }
   }
 
-  return {
-    ...input.settings,
-    blur: optimalBlur,
-    tintColor: optimalTintColor,
-    tintOpacity: 0.92,
-    borderOpacity: Math.max(input.settings.borderOpacity, 0.35),
-  };
+  return opticsFor(
+    bestTint,
+    0.92,
+    Math.max(input.settings.borderOpacity, 0.35)
+  );
 }
