@@ -1,5 +1,6 @@
 import '@codedgar/puppertino/css/segmented-controls.css';
 import { Layers } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ContrastMetrics, PreviewComponentType } from '../types/glass';
 
 interface TopBarProps {
@@ -47,6 +48,51 @@ interface SurfaceSegmentedControlProps {
   segmentClassName?: string;
 }
 
+const TOPBAR_SEGMENTED_CSS = `
+.gc-sliding-segmented::before {
+  content: none !important;
+  display: none !important;
+}
+.gc-sliding-segmented .p-segment {
+  position: relative;
+  z-index: 1;
+}
+.gc-sliding-segmented .p-segment > span {
+  background: transparent !important;
+  transition: color 0.15s ease-out, transform 160ms ease-out, opacity 0.15s ease-out;
+}
+.gc-sliding-segmented .p-segment > input:checked + span,
+.gc-sliding-segmented .p-segment:active > input:checked:not(:disabled) + span,
+.gc-sliding-segmented .p-segment:active > input:not(:checked):not(:disabled) + span {
+  background: transparent !important;
+}
+.gc-sliding-segmented .p-segment:active > span {
+  transform: scale(0.96);
+  transition: transform 120ms ease-out;
+}
+.gc-sliding-segmented .gc-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  z-index: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: var(--p-segmented-touch-pill);
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.06);
+  will-change: transform, width;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1.10, 0.36, 1),
+    width 340ms cubic-bezier(0.22, 1.10, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-sliding-segmented .gc-seg-thumb,
+  .gc-sliding-segmented .p-segment > span {
+    transition: none;
+  }
+}
+`;
+
 function SurfaceSegmentedControl({
   name,
   activeComponent,
@@ -54,14 +100,99 @@ function SurfaceSegmentedControl({
   className = '',
   segmentClassName = '',
 }: SurfaceSegmentedControlProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const tabRefs = useRef<Record<string, HTMLLabelElement | null>>({});
+  const activeRef = useRef(activeComponent);
+  const prevActiveRef = useRef<PreviewComponentType | null>(null);
+  const jiggleAnimRef = useRef<Animation | null>(null);
+  activeRef.current = activeComponent;
+
+  useLayoutEffect(() => {
+    const thumb = thumbRef.current;
+    const activeEl = tabRefs.current[activeComponent];
+    if (!thumb || !activeEl) return;
+
+    const isInitial = prevActiveRef.current === null;
+    const changed = prevActiveRef.current !== activeComponent;
+    prevActiveRef.current = activeComponent;
+
+    if (isInitial) {
+      thumb.style.transition = 'none';
+      thumb.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+      thumb.style.width = `${activeEl.offsetWidth}px`;
+      void thumb.offsetWidth;
+      thumb.style.transition = '';
+      return;
+    }
+
+    thumb.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    thumb.style.width = `${activeEl.offsetWidth}px`;
+
+    if (
+      changed &&
+      typeof thumb.animate === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      jiggleAnimRef.current?.cancel();
+      jiggleAnimRef.current = thumb.animate(
+        [
+          { scale: '1 1' },
+          { scale: '1.055 0.945', offset: 0.4 },
+          { scale: '1 1' },
+        ],
+        { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    }
+  }, [activeComponent]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const syncGeometry = () => {
+      const thumb = thumbRef.current;
+      const activeEl = tabRefs.current[activeRef.current];
+      if (!thumb || !activeEl || activeEl.offsetWidth === 0) return;
+
+      const wasHidden = thumb.style.width === '0px' || thumb.style.width === '';
+      if (wasHidden) {
+        thumb.style.transition = 'none';
+      }
+      thumb.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+      thumb.style.width = `${activeEl.offsetWidth}px`;
+      if (wasHidden) {
+        void thumb.offsetWidth;
+        thumb.style.transition = '';
+      }
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(syncGeometry);
+      observer.observe(container);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener('resize', syncGeometry);
+    return () => window.removeEventListener('resize', syncGeometry);
+  }, []);
+
   return (
     <div
-      className={`p-segmented p-segmented-touch p-dark-mode !my-0 ${className}`}
+      ref={containerRef}
+      className={`p-segmented p-segmented-touch p-dark-mode gc-sliding-segmented !my-0 ${className}`}
       role="radiogroup"
       aria-label="Preview surface"
     >
+      <span ref={thumbRef} aria-hidden="true" className="gc-seg-thumb" />
       {COMPONENT_TABS.map((tab) => (
-        <label className="p-segment" key={tab.id}>
+        <label
+          className="p-segment"
+          key={tab.id}
+          ref={(el) => {
+            tabRefs.current[tab.id] = el;
+          }}
+        >
           <input
             type="radio"
             name={name}
@@ -94,6 +225,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-30 flex h-auto shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-white/[0.12] bg-[#121214]/72 px-2 py-2 text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] sm:px-3 lg:h-[52px] lg:flex-nowrap lg:gap-3 lg:-mb-[52px] lg:z-40 lg:py-0">
+      <style>{TOPBAR_SEGMENTED_CSS}</style>
       {/* Brand */}
       <div className="flex min-w-0 shrink-0 items-center gap-2">
         <div className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-[#18181B]">

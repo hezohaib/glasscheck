@@ -92,6 +92,9 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassOptics {
     input.a11y.reduceTransparency ? 0 : optimalBlur
   );
 
+  let winningTint: string | null = null;
+  let winningOpacity: number | null = null;
+
   for (const candidateTint of candidateTints) {
     for (let step = 10; step <= 96; step += 2) {
       const candidateOpacity = Number((step / 100).toFixed(2));
@@ -129,9 +132,20 @@ export function computeAutoFixedSettings(input: AutoFixInput): GlassOptics {
       }
 
       if (worstRatio >= targetRatio && Math.abs(apcaScore) >= targetApca) {
-        return opticsFor(candidateTint, candidateOpacity);
+        // Opacity steps ascend from 0.10 → 0.96, so the first passing step
+        // for a tint is its lowest passing opacity. Evaluate every candidate
+        // tint and keep the one with the lowest overall tintOpacity.
+        if (winningOpacity === null || candidateOpacity < winningOpacity) {
+          winningTint = candidateTint;
+          winningOpacity = candidateOpacity;
+        }
+        break;
       }
     }
+  }
+
+  if (winningTint !== null && winningOpacity !== null) {
+    return opticsFor(winningTint, winningOpacity);
   }
 
   return opticsFor(

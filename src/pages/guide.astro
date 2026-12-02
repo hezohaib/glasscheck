@@ -1,5 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '@codedgar/puppertino/css/segmented-controls.css';
+
+// Same fill geometry ControlsSidebar uses: keep the accent edge under the
+// thumb center at every value, including the sub-pixel steps of step="any".
+const sliderFillStyle = (value: number, min: number, max: number) => {
+  const ratio = max === min ? 0 : (value - min) / (max - min);
+  return `--p-slider-fill:calc(var(--p-slider-thumb-w) / 2 + ${ratio} * (100% - var(--p-slider-thumb-w)));--p-slider-ratio:${ratio}`;
+};
 
 const a11yCss = `@media (prefers-reduced-transparency: reduce) {
   .glass-surface {
@@ -15,6 +23,51 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
     border-color: rgba(255, 255, 255, 0.32);
   }
 }`.trim();
+
+const cssSnippet = `.glass {
+  background: rgba(10, 12, 18, 0.22);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-radius: 40px;
+}
+
+.glass .content {
+  border-radius: 26px; /* 40 - 14 */
+}`;
+
+const sectionTabs = [
+  { id: 'wcag-apca', label: 'Contrast' },
+  { id: 'concentric-macos', label: 'Geometry' },
+  { id: 'live-workflow', label: 'Workflow' },
+  { id: 'physics-specs', label: 'Physics' },
+];
+
+const features = [
+  {
+    id: 'drag',
+    index: '01',
+    title: 'Drag Across Highlights & Shadows',
+    desc: 'Park the surface on blown highlights, then deep shadows. The worst frame is the one that matters.',
+  },
+  {
+    id: 'beacon',
+    index: '02',
+    title: 'Red Contrast Beacon Telemetry',
+    desc: 'A #FF3B30 target glides to the failing region with a dark 22px telemetry popover.',
+  },
+  {
+    id: 'fix',
+    index: '03',
+    title: 'Geometry-Safe Auto-Fix',
+    desc: 'Tune only tint opacity and text contrast. Radius, padding, and type size stay untouched.',
+  },
+  {
+    id: 'css',
+    index: '04',
+    title: 'One-Click Production CSS',
+    desc: 'Copy-ready backdrop-filter stack with concentric radii, straight into your codebase.',
+  },
+];
 ---
 
 <BaseLayout
@@ -22,455 +75,2872 @@ const a11yCss = `@media (prefers-reduced-transparency: reduce) {
   description="How to stress-test frosted glass, read WCAG and APCA scores, tune glass physics, and export accessible results."
   canonicalPath="/guide"
 >
-  <div class="min-h-dvh bg-[#0b0b0d] text-white/80">
-    <div class="mx-auto max-w-[680px] px-5 py-10 sm:py-16">
-      <nav
-        class="flex items-center justify-between gap-4 border-b border-white/[0.08] pb-5 text-sm"
-        aria-label="Guide navigation"
-      >
-        <a
-          href="/"
-          aria-label="Back to GlassCheck"
-          title="Back to GlassCheck"
-          class="p-button p-button-glass p-button-icon-only p-button-xlarge p-dark-mode inline-flex h-9 w-9 items-center justify-center rounded-full no-underline transition-transform! duration-150! active:scale-95"
-        >
-          <span class="inline-flex items-center justify-center">
-            <svg
-              class="h-[18px] w-[18px] -translate-x-[1px]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width={2.2}
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m14.5 5-7 7 7 7" />
+  <div class="guide-shell overflow-x-clip">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/" aria-label="GlassCheck home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 12 12 17 22 12" />
+              <polyline points="2 17 12 22 22 17" />
             </svg>
           </span>
+          <span class="brand-name">GlassCheck</span>
         </a>
-        <span class="font-medium text-white/90">GlassCheck Guide</span>
-      </nav>
+        <a class="back-link p-button p-button-touch p-button-primary !h-[34px] !min-h-[34px] !min-w-[76px] !px-3.5 !py-0 !my-0 box-border inline-flex items-center justify-center leading-none text-[14px] font-medium border-0" href="/">
+          <span>Workbench</span>
+        </a>
+      </div>
+    </header>
 
-      <main>
-        <header class="pb-2 pt-12 sm:pt-14">
-          <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            A practical guide to readable glass
-          </h1>
-          <p class="mt-4 text-[15px] leading-7 text-white/65">
-            GlassCheck samples the pixels behind a translucent surface and reports
-            WCAG and APCA scores as you tune it. This page covers the fastest way
-            to find failures, fix them, and hand the result off.
-          </p>
-        </header>
+    <main class="overflow-x-clip">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <p class="eyebrow">CONTRAST & OPTICS</p>
+        <h1 id="hero-title" class="hero-title">
+          See if your
+          <button id="hero-pill" class="inline-pill" type="button" aria-pressed="false" style="--glint-x: 30%; display: inline-block; margin-left: 0.24em;">
+            <span class="pill-label" style="display: inline-block;">Liquid Glass</span>
+          </button>
+          actually holds up.
+        </h1>
+        <p class="hero-subtitle">
+          A glass card can pass on a dark canvas and become unreadable the second a bright highlight moves behind it. Drag across real wallpapers, check live pixel contrast, and dial in concentric corners before shipping CSS.
+        </p>
+      </section>
 
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">01</span>
-            Why GlassCheck exists
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Translucent surfaces look excellent on a dark mockup: the blur is
-            clean, the edges feel light, and the text sits comfortably on top.
-            Then a bright hero image, a notification, or a white sheet scrolls
-            behind them and the same glass turns into low-contrast noise.
-            GlassCheck catches that failure before it ships, using the real
-            pixels behind your surface instead of a guessed background.
-          </p>
-        </section>
-
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">02</span>
-            How to stress-test a surface
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Start on the 50/50 black-and-white split. Drag the glass across it
-            until part of the surface sits over each side; the worst-case score
-            comes from that region, not a flattering average.
-          </p>
-          <div class="mt-6 border-l-2 border-white/[0.14] pl-4 py-0.5">
-            <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-white/40">
-              On the wallpaper stage
-            </p>
-            <p class="mt-2 text-[14px] leading-6 text-white/70">
-              Drag the glass card freely anywhere on the wallpaper — park it on
-              blown highlights, then on deep shadows. Those two extremes are the
-              states that actually break legibility, not the flattering center
-              of the image. Switch presets below to check each real component
-              shape.
-            </p>
-          </div>
-          <ol class="mt-4 space-y-3 text-[15px] leading-7 text-white/70">
-            <li>
-              Switch the component preset — <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-white/85">Control</code>,
-              <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-white/85">Navbar</code>,
-              <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-white/85">Music</code>,
-              or <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-white/85">Alerts</code>
-              — to test the real shape and text density you plan to ship.
-            </li>
-            <li>
-              Upload a screenshot from your app or a bright wallpaper. Mockups
-              hide the glare, texture, and pure white areas that break
-              readability in production.
-            </li>
-            <li>
-              Turn on Scroll Test if you want moving text behind the glass while
-              you drag. If a score drops during the scroll, that is the state to
-              design for.
-            </li>
-          </ol>
-        </section>
-
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">03</span>
-            Reading WCAG vs. APCA
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Use both numbers. WCAG is the familiar compliance floor; APCA is the
-            perceptual check that often catches what the eye notices first.
-          </p>
-
-          <div class="mt-5 overflow-x-auto">
-            <table class="w-full border-collapse text-left text-[14px] leading-6">
-              <thead>
-                <tr
-                  class="border-b border-white/[0.08] text-[11px] font-medium uppercase tracking-[0.08em] text-white/40"
-                >
-                  <th class="py-2 pr-4 font-medium"></th>
-                  <th class="py-2 pr-4 font-medium">WCAG 2.1</th>
-                  <th class="py-2 font-medium">APCA</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/[0.08]">
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Target</th>
-                  <td class="py-3 pr-4 align-top text-white/65">
-                    <code class="font-mono text-white/85">4.5:1+</code> normal text<br />
-                    <code class="font-mono text-white/85">3:1+</code> large text
-                  </td>
-                  <td class="py-3 align-top text-white/65">
-                    <code class="font-mono text-white/85">Lc 60+</code> body copy<br />
-                    <code class="font-mono text-white/85">Lc 75+</code> small UI text
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Reads</th>
-                  <td class="py-3 pr-4 align-top text-white/65">
-                    Flat luminance ratio between text and its composite
-                    background.
-                  </td>
-                  <td class="py-3 align-top text-white/65">
-                    Perceived lightness difference, adjusted for text size and
-                    polarity.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <p class="mt-5 text-[15px] leading-7 text-white/70">
-            Frosted glass is rarely one flat color: blur pulls highlights and
-            text from the page behind it. APCA is better at noticing thin,
-            low-weight type that reads as weak over that shifting field, so a
-            surface can pass WCAG and still feel hard to read. If either score
-            drops, fix the surface.
-          </p>
-          <div class="mt-6 border-l-2 border-[#FF3B30]/80 pl-4 py-0.5">
-            <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-[#FF3B30]/85">
-              Red contrast beacon
-            </p>
-            <p class="mt-2 text-[14px] leading-6 text-white/70">
-              Live pixels are sampled behind the glass. Whenever contrast drops
-              below <code class="font-mono text-white/85">WCAG &lt; 3.5:1</code> or
-              <code class="font-mono text-white/85">APCA &lt; Lc 45</code>, the red
-              target beacon glides to the worst-contrast spot. Hover or tap it to
-              inspect <code class="font-mono text-white/85">Sampled Glass</code> and
-              <code class="font-mono text-white/85">Text</code> hex values.
-            </p>
-
-            <div
-              class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2"
-              role="note"
-              aria-label="Beacon telemetry at the worst-contrast spot"
-            >
-              <span
-                class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#FF3B30]/55 bg-[#FF3B30]/[0.07] shadow-[0_0_0_3px_rgba(255,59,48,0.08)]"
-                aria-hidden="true"
-              >
-                <span class="h-2 w-2 rounded-full bg-[#FF3B30]"></span>
-              </span>
-              <span class="font-mono text-[12px] leading-5 text-white/55">
-                <span class="text-white/40">Sampled</span>
-                <span class="text-white/85">#BFBAB6</span>
-                <span class="mx-1 text-white/30">→</span>
-                <span class="text-white/40">Text</span>
-                <span class="text-white/85">#FFFFFF</span>
-                <span class="mx-1.5 text-white/25">•</span>
-                <span class="text-[#FF3B30]/90">2.13:1</span>
-                <span class="mx-1 text-white/30">/</span>
-                <span class="text-white/80">Lc 46.4</span>
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">04</span>
-            Dialing in Glass Physics &amp; Auto-Fix
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Keep the material visible without wiping out the content underneath.
-            These ranges hold up across bright and dark wallpapers:
-          </p>
-
-          <div class="mt-5 overflow-x-auto">
-            <table class="w-full border-collapse text-left text-[14px] leading-6">
-              <thead>
-                <tr
-                  class="border-b border-white/[0.08] text-[11px] font-medium uppercase tracking-[0.08em] text-white/40"
-                >
-                  <th class="py-2 pr-4 font-medium">Parameter</th>
-                  <th class="py-2 font-medium">Target</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/[0.08]">
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Blur</th>
-                  <td class="py-3 align-top text-white/65">
-                    <code class="font-mono text-white/85">16–24px</code> — abstract
-                    the wallpaper without smearing text.
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Tint Opacity</th>
-                  <td class="py-3 align-top text-white/65">
-                    <code class="font-mono text-white/85">14–28%</code> — darken
-                    enough to hold type while keeping the glass transparent.
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Saturation</th>
-                  <td class="py-3 align-top text-white/65">
-                    <code class="font-mono text-white/85">140–180%</code> — keep
-                    color in the material without oversaturating the content.
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Specular Edge Glow</th>
-                  <td class="py-3 align-top text-white/65">
-                    A thin rim light separates the layer from the wallpaper; a
-                    bright halo pulls attention away from the text.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <p class="mt-6 text-[15px] leading-7 text-white/70">
-            Auto-Fix solves for the smallest tint change that clears the live
-            contrast targets, so you are not guessing at opacity. Undo Fix
-            returns to the original settings; toggling between the two is the
-            quickest way to see what the fix cost in glassiness.
-          </p>
-
-          <div class="mt-5 overflow-x-auto">
-            <table class="w-full border-collapse text-left text-[14px] leading-6">
-              <thead>
-                <tr
-                  class="border-b border-white/[0.08] text-[11px] font-medium uppercase tracking-[0.08em] text-white/40"
-                >
-                  <th class="py-2 pr-4 font-medium">Workflow</th>
-                  <th class="py-2 font-medium">Interaction</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/[0.08]">
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Stress test</th>
-                  <td class="py-3 align-top text-white/65">
-                    Free-drag the glass across wallpaper highlights and shadows
-                    to find the worst-case pixels.
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Auto-Fix</th>
-                  <td class="py-3 align-top text-white/65">
-                    Geometry-safe: only tint opacity and text color change. Radii,
-                    padding, and typography stay put.
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    class="py-3 pr-4 align-top font-medium text-white/90"
-                  >Export</th>
-                  <td class="py-3 align-top text-white/65">
-                    Copy CSS takes the tuned values, including concentric radii,
-                    straight into code.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">05</span>
-            Concentric Corner Radius
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Inner corners should echo the outer corners, not copy them. Subtract
-            the space between the two edges:
-          </p>
-          <p
-            class="mt-4 border-l border-white/[0.14] pl-4 font-mono text-[14px] leading-7 text-white/90"
-          >
-            Inner Radius = Outer Radius − Container Padding<br />
-            <span class="text-white/55">40px − 14px = 26px</span>
-          </p>
-
-          <div class="mt-7 flex flex-wrap items-center gap-x-10 gap-y-6">
-            <div
-              class="relative h-[124px] w-[200px] shrink-0"
-              role="img"
-              aria-label="Concentric corner cutaway: outer radius 40 pixels, padding 14 pixels, inner radius 26 pixels"
-            >
-              <!-- Both arcs are centered on the same point (40, 40). -->
-              <div
-                class="absolute left-[40px] top-0 h-full border-l border-dashed border-white/[0.08]"
-                aria-hidden="true"
-              ></div>
-              <div
-                class="absolute left-0 top-[40px] w-full border-t border-dashed border-white/[0.08]"
-                aria-hidden="true"
-              ></div>
-              <div
-                class="absolute inset-0 rounded-tl-[40px] border-l border-t border-white/30"
-                aria-hidden="true"
-              ></div>
-              <div
-                class="absolute left-[14px] top-[14px] h-[110px] w-[186px] rounded-tl-[26px] border-l border-t border-white/[0.28]"
-                aria-hidden="true"
-              ></div>
-              <div
-                class="absolute left-[39px] top-[39px] h-[2px] w-[2px] rounded-full bg-white/40"
-                aria-hidden="true"
-              ></div>
-              <!-- Dimension ticks across the 14px padding gap. -->
-              <div
-                class="absolute left-0 top-[76px] flex h-[7px] w-[14px] items-center"
-                aria-hidden="true"
-              >
-                <span class="h-[7px] w-px bg-white/35"></span>
-                <span class="h-px flex-1 border-t border-dashed border-white/35"></span>
-                <span class="h-[7px] w-px bg-white/35"></span>
-              </div>
-              <div
-                class="absolute left-[76px] top-0 flex h-[14px] w-[7px] flex-col items-center"
-                aria-hidden="true"
-              >
-                <span class="h-px w-[7px] bg-white/35"></span>
-                <span class="h-px flex-1 border-l border-dashed border-white/35"></span>
-                <span class="h-px w-[7px] bg-white/35"></span>
-              </div>
-            </div>
-
-            <div
-              class="w-full max-w-[240px] divide-y divide-white/[0.08] font-mono text-[12px] leading-6 text-white/50"
-            >
-              <p class="py-2">R_outer = <span class="text-white/90">40px</span></p>
-              <p class="py-2">Padding = <span class="text-white/90">14px</span></p>
-              <p class="py-2">R_inner = <span class="text-white/90">26px</span></p>
-            </div>
-          </div>
-
-          <p class="mt-5 text-[13px] leading-6 text-white/50">
-            Both curves share one center. They stay parallel because the padding
-            is subtracted from the outer radius.
-          </p>
-        </section>
-
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">06</span>
-            macOS Accessibility Fallbacks
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            macOS users can change the whole material at the system level. The
-            workbench toggles mirror Reduce Transparency and Increase Contrast,
-            so you can check the fallbacks before shipping. The export includes
-            the equivalent media queries:
-          </p>
-          <pre
-            class="mt-4 overflow-x-auto rounded-md border border-white/[0.08] bg-[#0a0a0a] p-4 text-[13px] leading-6 text-white/70"><code class="font-mono" set:html={a11yCss}></code></pre>
-        </section>
-
-        <section class="mt-10 border-t border-white/[0.08] pt-8">
-          <h2 class="text-xl font-semibold tracking-tight text-white">
-            <span class="mr-2 font-mono text-xs font-normal text-white/35">07</span>
-            Exporting &amp; Sharing
-          </h2>
-          <p class="mt-4 text-[15px] leading-7 text-white/70">
-            Open Export when the numbers look right. Copy CSS gives you the
-            tuned backdrop-filter stack with accessibility fallbacks; Copy
-            SwiftUI gives the matching material code. Download Audit PNG saves a
-            2x card with the wallpaper, metrics, and settings for handoff. Copy
-            Share Link writes the current settings into URL query params so
-            someone else can open the exact state.
-          </p>
-        </section>
-      </main>
-
-      <footer
-        class="mt-12 border-t border-white/[0.08] pt-6 text-sm leading-6 text-white/45"
-      >
-        <p>Runs 100% locally in the browser. No uploads, no tracking.</p>
-        <a
-          href="/"
-          class="mt-2 inline-flex items-center gap-1.5 text-white/60 transition-colors hover:text-white"
+      <div class="sticky top-4 z-40 mx-auto w-fit mb-[96px]">
+        <div
+          class="p-segmented p-segmented-touch p-dark-mode !my-0 guide-jump-tabs"
+          role="radiogroup"
+          aria-label="Guide sections"
         >
-          <svg
-            class="h-3.5 w-3.5 shrink-0"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M13 8H3m0 0 4-4m-4 4 4 4" />
-          </svg>
-          Open Workbench
-        </a>
+          <span class="gc-seg-thumb" aria-hidden="true"></span>
+          {sectionTabs.map((tab, index) => (
+            <label class="p-segment">
+              <input
+                class="guide-section-tab"
+                type="radio"
+                name="guide-section"
+                value={tab.id}
+                aria-label={tab.label}
+                data-target={tab.id}
+                checked={index === 0}
+              />
+              <span class="inline-flex items-center justify-center whitespace-nowrap">{tab.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div class="content">
+        <section id="wcag-apca" class="section" aria-labelledby="s1-title">
+          <div class="split-head">
+            <div>
+              <p class="section-index">01 / Contrast models</p>
+              <h2 id="s1-title" class="section-title">WCAG vs APCA, side by side.</h2>
+            </div>
+            <p class="section-lede">
+              One number is a compliance floor. The other is what your eye actually reads. Switch the wallpaper, weight, and ink below to watch both move — and see exactly where mathematical floors diverge from human perception.
+            </p>
+          </div>
+
+          <div class="sandbox" id="contrast-sandbox">
+            <div class="sandbox-controls">
+              <div class="control-group">
+                <p class="control-label">Wallpaper Tone</p>
+                <div class="segmented" role="group" aria-label="Wallpaper tone">
+                  <span class="gc-seg-thumb" aria-hidden="true"></span>
+                  <button type="button" class="segment is-selected" data-group="tone" data-value="bright" aria-pressed="true">Bright Sky</button>
+                  <button type="button" class="segment" data-group="tone" data-value="deep" aria-pressed="false">Deep Ocean</button>
+                </div>
+              </div>
+              <div class="control-group">
+                <p class="control-label">Text Weight</p>
+                <div class="segmented" role="group" aria-label="Text weight">
+                  <span class="gc-seg-thumb" aria-hidden="true"></span>
+                  <button type="button" class="segment is-selected" data-group="weight" data-value="400" aria-pressed="true">Regular 400</button>
+                  <button type="button" class="segment" data-group="weight" data-value="700" aria-pressed="false">Bold 700</button>
+                </div>
+              </div>
+              <div class="control-group">
+                <p class="control-label">Text Color</p>
+                <div class="segmented" role="group" aria-label="Text color">
+                  <span class="gc-seg-thumb" aria-hidden="true"></span>
+                  <button type="button" class="segment is-selected" data-group="ink" data-value="light" aria-pressed="true">#FFFFFF</button>
+                  <button type="button" class="segment" data-group="ink" data-value="dark" aria-pressed="false">#0F172A</button>
+                </div>
+              </div>
+              <p class="control-hint">Computed via live alpha compositing over the active wallpaper.</p>
+            </div>
+
+            <div class="sandbox-stage">
+              <div class="wallpaper" id="sandbox-wallpaper" data-tone="bright">
+                <div class="wallpaper-orb wallpaper-orb-1" aria-hidden="true"></div>
+                <div class="wallpaper-orb wallpaper-orb-2" aria-hidden="true"></div>
+                <div class="glass-card">
+                  <span class="glass-card-kicker">OPTICAL SURFACE</span>
+                  <p class="glass-card-text" id="sandbox-text">Readable glass</p>
+                  <span class="glass-card-foot">blur(12px) · saturate(185%)</span>
+                </div>
+              </div>
+              <div class="telemetry-bar">
+                <div class="metric" id="wcag-metric">
+                  <span class="metric-label">WCAG 2.1</span>
+                  <span class="metric-value" id="wcag-value">2.33:1</span>
+                  <span class="metric-status fail" id="wcag-status">Fail</span>
+                </div>
+                <div class="metric" id="apca-metric">
+                  <span class="metric-label">APCA Lc</span>
+                  <span class="metric-value" id="apca-value">Lc 49</span>
+                  <span class="metric-status pass" id="apca-status">Pass</span>
+                </div>
+                <div class="sample-readout">
+                  <span class="sample-item">
+                    <span class="sample-key">Sampled Glass</span>
+                    <span class="sample-val">
+                      <span class="sample-swatch" id="glass-swatch" style="background-color: #9EAEC0;" aria-hidden="true"></span>
+                      <code id="glass-hex">#9EAEC0</code>
+                    </span>
+                  </span>
+                  <span class="sample-item">
+                    <span class="sample-key">Text</span>
+                    <span class="sample-val">
+                      <span class="sample-swatch" id="text-swatch" style="background-color: #FFFFFF;" aria-hidden="true"></span>
+                      <code id="text-hex">#FFFFFF</code>
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="concentric-macos" class="section" aria-labelledby="s2-title">
+          <div class="split-head">
+            <div>
+              <p class="section-index">02 / Geometry &amp; accessibility</p>
+              <h2 id="s2-title" class="section-title">Two details that decide if glass feels right.</h2>
+            </div>
+            <p class="section-lede">
+              Concentric corners make nesting look intentional. System accessibility settings can replace the material entirely — preview both before you ship.
+            </p>
+          </div>
+
+          <div class="bento">
+            <article class="bento-card">
+              <header class="card-head">
+                <span class="card-eyebrow">Concentric radius</span>
+                <span class="card-title">Corners that echo each other</span>
+              </header>
+              <div class="radius-visual" id="radius-visual" style="--outer-radius: 40px; --pad: 14px; --inner-radius: 26px">
+                <div class="radius-outer" id="radius-outer">
+                  <div class="radius-inner" id="radius-inner">
+                    <span class="radius-label" id="radius-label">R_inner = 26px · Concentric</span>
+                  </div>
+                </div>
+                <svg class="radius-blueprint" id="radius-blueprint" aria-hidden="true">
+                  <line class="bp-guide" id="bp-guide-x" x1="40" y1="0" x2="40" y2="40" />
+                  <line class="bp-guide" id="bp-guide-y" x1="0" y1="40" x2="40" y2="40" />
+                  <path class="bp-arc-outer" id="bp-arc-outer" d="M 0 40 A 40 40 0 0 1 40 0" />
+                  <path class="bp-arc-inner" id="bp-arc-inner" d="M 14 40 A 26 26 0 0 1 40 14" />
+                  <line class="bp-ray-outer" id="bp-ray-outer" x1="40" y1="40" x2="11.7" y2="11.7" />
+                  <line class="bp-ray-inner" id="bp-ray-inner" x1="40" y1="40" x2="21.6" y2="21.6" />
+                  <path class="bp-right-angle" id="bp-right-angle" d="" style="display: none" />
+                  <g class="bp-crosshair" id="bp-crosshair">
+                    <line id="bp-cross-h" x1="37" y1="40" x2="43" y2="40" />
+                    <line id="bp-cross-v" x1="40" y1="37" x2="40" y2="43" />
+                  </g>
+                </svg>
+
+              </div>
+              <p class="radius-formula">Inner = Outer − Padding = <strong id="inner-value">26px</strong></p>
+              <div class="sliders p-dark-mode">
+                <label class="slider-row gc-pp-slider-row touch-none select-none">
+                  <span class="slider-meta"><span>Outer Radius</span><output id="outer-out">40px</output></span>
+                  <input
+                    id="outer-slider"
+                    class="p-sys-green p-slider"
+                    type="range"
+                    min="16"
+                    max="48"
+                    step="any"
+                    value="40"
+                    style={sliderFillStyle(40, 16, 48)}
+                    data-p-lens="clear"
+                  />
+                </label>
+                <label class="slider-row gc-pp-slider-row touch-none select-none">
+                  <span class="slider-meta"><span>Container Padding</span><output id="pad-out">14px</output></span>
+                  <input
+                    id="pad-slider"
+                    class="p-sys-green p-slider"
+                    type="range"
+                    min="6"
+                    max="24"
+                    step="any"
+                    value="14"
+                    style={sliderFillStyle(14, 6, 24)}
+                    data-p-lens="clear"
+                  />
+                </label>
+              </div>
+              <div class="radius-readout">
+                <span>R<sub>outer</sub><code id="r-outer">40px</code></span>
+                <span>Padding<code id="r-pad">14px</code></span>
+                <span>R<sub>inner</sub><code id="r-inner">26px</code></span>
+              </div>
+            </article>
+
+            <article class="bento-card">
+              <header class="card-head">
+                <span class="card-eyebrow">macOS accessibility</span>
+                <span class="card-title">Fallbacks, visible instantly</span>
+              </header>
+              <div class="a11y-preview" id="a11y-preview">
+                <div class="a11y-wallpaper" aria-hidden="true">
+                  <div class="a11y-wave a11y-wave-cobalt"></div>
+                  <div class="a11y-wave a11y-wave-teal"></div>
+                  <div class="a11y-wave a11y-wave-amber"></div>
+                </div>
+                <div class="a11y-hud" aria-label="Now Playing">
+                  <div class="a11y-top-row">
+                    <div class="a11y-album-art" aria-hidden="true">
+                      <div class="a11y-art-fill"></div>
+                    </div>
+                    <div class="a11y-info-col">
+                      <div class="a11y-header-row">
+                        <div class="a11y-meta">
+                          <p class="a11y-title">Midnight Drive</p>
+                          <p class="a11y-subtitle">GlassCheck · Lossless</p>
+                        </div>
+                        <div class="a11y-output-badge" aria-hidden="true">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="11 5 6 9 6 15 11 19" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                          </svg>
+                        </div>
+                      </div>
+                      <div class="a11y-transport" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.55" aria-hidden="true">
+                          <polygon points="11 5 2 12 11 19" />
+                          <polygon points="22 5 13 12 22 19" />
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="11" y="6" width="2" height="12" />
+                          <rect x="16" y="6" width="2" height="12" />
+                        </svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polygon points="13 5 22 12 13 19" />
+                          <polygon points="2 5 11 12 2 19" />
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="a11y-scrubber" aria-hidden="true">
+                    <div class="a11y-track">
+                      <div class="a11y-fill" style="width: 26%"></div>
+                    </div>
+                  </div>
+                  <div class="a11y-timestamps">
+                    <span class="a11y-time-elapsed">0:16</span>
+                    <span class="a11y-time-remaining">-1:30</span>
+                  </div>
+                </div>
+              </div>
+              <div class="switch-list p-dark-mode">
+                <div class="switch-row">
+                  <label class="switch-copy" for="reduce-switch">
+                    <span class="switch-name">Reduce Transparency</span>
+                    <span class="switch-desc">Replace blur with an opaque surface</span>
+                  </label>
+                  <label class="gc-a11y-switch p-switch p-sys-green shrink-0" data-p-lens="clear">
+                    <input id="reduce-switch" type="checkbox" aria-label="Reduce Transparency" />
+                    <span></span>
+                  </label>
+                </div>
+                <div class="switch-row">
+                  <label class="switch-copy" for="contrast-switch">
+                    <span class="switch-name">Increase Contrast</span>
+                    <span class="switch-desc">Darken the material, strengthen the rim</span>
+                  </label>
+                  <label class="gc-a11y-switch p-switch p-sys-green shrink-0" data-p-lens="clear">
+                    <input id="contrast-switch" type="checkbox" aria-label="Increase Contrast" />
+                    <span></span>
+                  </label>
+                </div>
+              </div>
+              <p class="a11y-state">Preview: <span id="a11y-state">Default frosted glass</span></p>
+              <pre class="a11y-code"><code set:html={a11yCss}></code></pre>
+            </article>
+          </div>
+        </section>
+
+        <section id="live-workflow" class="section" aria-labelledby="s3-title">
+          <div class="split-head">
+            <div>
+              <p class="section-index">03 / Live workflow</p>
+              <h2 id="s3-title" class="section-title">The whole loop, without leaving the page.</h2>
+            </div>
+            <p class="section-lede">
+              Find the failure, read the telemetry, fix only what needs fixing, then ship the values. Pick a step to see it happen.
+            </p>
+          </div>
+
+          <div class="showcase">
+            <div class="showcase-stage">
+              <div class="feature-panel is-active" id="panel-drag" role="tabpanel" aria-labelledby="tab-drag">
+                <div class="drag-scene">
+                  <div class="drag-path" aria-hidden="true"></div>
+                  <div class="drag-card">
+                    <span class="drag-card-label">Control Center</span>
+                    <div class="drag-card-row"><span class="drag-toggle on" aria-hidden="true"></span><span>Wi-Fi</span></div>
+                    <div class="drag-card-row"><span class="drag-toggle" aria-hidden="true"></span><span>Bluetooth</span></div>
+                  </div>
+                  <span class="scene-tag tag-light">Highlights</span>
+                  <span class="scene-tag tag-dark">Shadows</span>
+                </div>
+                <p class="scene-caption">Worst case lives at the edges, not the flattering center.</p>
+              </div>
+
+              <div class="feature-panel" id="panel-beacon" role="tabpanel" aria-labelledby="tab-beacon">
+                <div class="beacon-scene">
+                  <div class="beacon-grid" aria-hidden="true"></div>
+                  <div class="beacon-target" aria-hidden="true"><span></span></div>
+                  <div class="beacon-popover">
+                    <p class="beacon-popover-head">Contrast beacon</p>
+                    <div class="beacon-kv"><span>Sampled Glass</span><code>#BFBAB6</code></div>
+                    <div class="beacon-kv"><span>Text</span><code>#FFFFFF</code></div>
+                    <div class="beacon-kv"><span>Ratio</span><code class="bad">2.13:1</code></div>
+                  </div>
+                </div>
+                <p class="scene-caption">WCAG &lt; 3.5:1 or APCA &lt; Lc 45 triggers the red beacon.</p>
+              </div>
+
+              <div class="feature-panel" id="panel-fix" role="tabpanel" aria-labelledby="tab-fix">
+                <div class="fix-card">
+                  <p class="fix-eyebrow">Geometry-safe fix</p>
+                  <p class="fix-headline">Tint only. Nothing else moves.</p>
+                  <div class="fix-meters">
+                    <div class="fix-meter">
+                      <span>Tint opacity <span class="fix-numbers"><code>12%</code> → <code class="good">22%</code></span></span>
+                      <div class="fix-bar" aria-hidden="true"><i class="fix-before"></i><i class="fix-after"></i></div>
+                    </div>
+                    <div class="fix-meter">
+                      <span>Text contrast <span class="fix-numbers"><code>2.13:1</code> → <code class="good">5.40:1</code></span></span>
+                      <div class="fix-bar" aria-hidden="true"><i class="fix-before short"></i><i class="fix-after wide"></i></div>
+                    </div>
+                  </div>
+                  <div class="fix-locks"><span>R 40px locked</span><span>16px type locked</span><span>Padding 14px locked</span></div>
+                </div>
+              </div>
+
+              <div class="feature-panel" id="panel-css" role="tabpanel" aria-labelledby="tab-css">
+                <div class="css-window">
+                  <div class="css-window-head">
+                    <span>glass.css</span>
+                    <button id="copy-css" class="copy-btn" type="button">Copy</button>
+                  </div>
+                  <pre><code id="css-code" set:html={cssSnippet}></code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="feature-list" role="tablist" aria-label="Workflow features">
+              {features.map((feature) => (
+                <button
+                  id={`tab-${feature.id}`}
+                  class="feature-item"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls={`panel-${feature.id}`}
+                  data-panel={feature.id}
+                >
+                  <span class="feature-index">{feature.index}</span>
+                  <span class="feature-copy">
+                    <span class="feature-title">{feature.title}</span>
+                    <span class="feature-desc">{feature.desc}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="physics-specs" class="section" aria-labelledby="s4-title">
+          <div class="split-head">
+            <div>
+              <p class="section-index">04 / Physics specs</p>
+              <h2 id="s4-title" class="section-title">A starting point, not a recipe.</h2>
+            </div>
+            <p class="section-lede">
+              These ranges hold up across bright and dark wallpapers. The numbers decide legibility; the ranges just get you close.
+            </p>
+          </div>
+
+          <div class="physics-wrap">
+            <table class="physics-table">
+              <thead>
+                <tr><th scope="col">Parameter</th><th scope="col">Target</th><th scope="col">Why it matters</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Blur</th><td><code>16–24px</code></td><td>Abstracts the wallpaper without smearing text underneath.</td></tr>
+                <tr><th scope="row">Tint Opacity</th><td><code>14–28%</code></td><td>Darkens enough to hold type while keeping the glass transparent.</td></tr>
+                <tr><th scope="row">Saturation</th><td><code>140–180%</code></td><td>Keeps color in the material without oversaturating the content.</td></tr>
+                <tr><th scope="row">Specular Edge Glow</th><td><code>Thin rim</code></td><td>A hairline separates the layer; a bright halo steals attention from text.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <footer class="site-footer border-t border-white/10 py-12">
+        <div class="footer-inner">
+          <div class="footer-brand-line">
+            <a class="brand" href="/" aria-label="GlassCheck home">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 12 12 17 22 12" />
+                  <polyline points="2 17 12 22 22 17" />
+                </svg>
+              </span>
+              <span class="brand-name">GlassCheck</span>
+            </a>
+            <span class="footer-divider text-white/20" aria-hidden="true">|</span>
+            <nav class="footer-links" aria-label="Footer">
+              <a class="footer-link font-normal text-white/65 hover:text-white transition-colors" href="/">Workbench</a>
+              <span class="footer-dot" aria-hidden="true">·</span>
+              <a class="footer-link font-normal text-white/65 hover:text-white transition-colors" href="#wcag-apca">Contrast</a>
+              <span class="footer-dot" aria-hidden="true">·</span>
+              <a class="footer-link font-normal text-white/65 hover:text-white transition-colors" href="#concentric-macos">Geometry</a>
+              <span class="footer-dot" aria-hidden="true">·</span>
+              <a class="footer-link font-normal text-white/65 hover:text-white transition-colors" href="#glass-physics">Physics</a>
+            </nav>
+          </div>
+          <p class="footer-humor text-sm text-white/60">No cookies, no tracking-just CSS trying to pass WCAG.</p>
+          <p class="footer-copy text-xs text-white/40">© 2026 GlassCheck · Runs 100% locally in your browser.</p>
+        </div>
       </footer>
-    </div>
+    </main>
   </div>
+
+  <style>
+    .guide-shell {
+      --blue: #0A84FF;
+      --red: #FF3B30;
+      --green: #30D158;
+      --surface: #050505;
+      --surface-2: #0a0a0a;
+      --surface-3: #141414;
+      --line: #18181b;
+      --line-soft: rgba(255, 255, 255, 0.08);
+      min-height: 100dvh;
+      background: #000;
+      color: rgba(255, 255, 255, 0.82);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :global(html),
+    :global(body) {
+      overflow-x: clip;
+    }
+
+    .site-header {
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 17px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      width: 21px;
+      height: 21px;
+      flex: 0 0 auto;
+    }
+
+    .brand-mark svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 550;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: opacity 0.12s ease;
+    }
+
+    .back-link:hover {
+      opacity: 0.92;
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch) {
+      --p-seg-pad: 3px;
+      --p-seg-gap: 4px;
+      position: relative;
+      height: auto;
+      padding: 3px;
+      gap: 4px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--p-segmented-touch-track);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      backdrop-filter: blur(24px) saturate(150%);
+      box-shadow: none;
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch .p-segment) {
+      position: relative;
+      z-index: 1;
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch .p-segment > span) {
+      min-width: 0;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: transparent !important;
+      color: var(--p-ios-label, rgba(255, 255, 255, 0.85));
+      font-size: 13px;
+      font-weight: 510;
+      letter-spacing: -0.08px;
+      line-height: 20px;
+      transition: color 0.15s ease-out, transform 160ms ease-out, opacity 0.15s ease-out;
+    }
+
+    @media (min-width: 640px) {
+      :global(.guide-jump-tabs.p-segmented-touch .p-segment > span) {
+        padding: 6px 18px;
+      }
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch .p-segment > input:checked + span) {
+      background: transparent !important;
+      color: var(--p-ios-label, #ffffff);
+      font-weight: 590;
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch .p-segment:active > input:checked:not(:disabled) + span),
+    :global(.guide-jump-tabs.p-segmented-touch .p-segment:active > input:not(:checked):not(:disabled) + span) {
+      background: transparent !important;
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch .p-segment:active > span) {
+      transform: scale(0.96);
+      transition: transform 120ms ease-out;
+    }
+
+    :global(.guide-jump-tabs.p-segmented-touch)::before {
+      content: none !important;
+      display: none !important;
+    }
+
+    :global(.guide-jump-tabs .gc-seg-thumb) {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      z-index: 0;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: var(--p-segmented-touch-pill);
+      box-shadow: 0 2px 20px rgba(0, 0, 0, 0.06);
+      will-change: transform, width;
+      transition:
+        transform 360ms cubic-bezier(0.22, 1.10, 0.36, 1),
+        width 340ms cubic-bezier(0.22, 1.10, 0.36, 1);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      max-width: 1120px;
+      margin: 0 auto;
+      min-height: calc(100svh - 210px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .hero-glow {
+      position: absolute;
+      inset: -24% -10% auto;
+      height: 560px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.075), transparent 62%);
+      pointer-events: none;
+    }
+
+    .hero > :not(.hero-glow) {
+      position: relative;
+    }
+
+    .eyebrow {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .hero-title {
+      max-width: 1080px;
+      margin: 14px auto 0;
+      color: #fff;
+      font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 650;
+      line-height: 1.08;
+      letter-spacing: -0.045em;
+    }
+
+    .inline-pill {
+      --glint-x: 30%;
+      --lx: 50%;
+      --ly: 50%;
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.02em 0.38em 0.08em;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 100%);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), inset 0 -1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.2);
+      color: #fff;
+      font: inherit;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+      white-space: nowrap;
+      overflow: hidden;
+      cursor: pointer;
+      transition: backdrop-filter 0.35s ease, -webkit-backdrop-filter 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .inline-pill:hover,
+    .inline-pill.is-locked {
+      border-color: rgba(255, 255, 255, 0.44);
+      backdrop-filter: blur(19px) saturate(190%);
+      -webkit-backdrop-filter: blur(19px) saturate(190%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 14px 42px rgba(0, 0, 0, 0.6), 0 0 26px rgba(255, 255, 255, 0.08);
+    }
+
+    .inline-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      background: radial-gradient(115px 52px at var(--lx, 50%) var(--ly, 50%), rgba(255, 255, 255, 0.28), rgba(185, 225, 255, 0.10) 46%, transparent 72%);
+      opacity: 0.2;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .inline-pill:hover::before,
+    .inline-pill.is-locked::before {
+      opacity: 1;
+    }
+
+    .inline-pill::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--glint-x) - 20%);
+      width: 40%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+      opacity: 0;
+      transform: translateX(-28%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), left 0.18s ease;
+    }
+
+    .inline-pill:hover::after,
+    .inline-pill.is-locked::after {
+      opacity: 1;
+      transform: translateX(28%);
+    }
+
+    .pill-label {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-subtitle {
+      max-width: 640px;
+      margin: 16px auto 0;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: clamp(14.5px, 1.5vw, 16.5px);
+      line-height: 1.7;
+    }
+
+    .hero-lede {
+      max-width: 640px;
+      margin: 24px auto 0;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: clamp(14.5px, 1.5vw, 16.5px);
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      margin-top: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .text-link {
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13.5px;
+      font-weight: 550;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .text-link:hover {
+      color: #fff;
+    }
+
+    .content {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .section {
+      padding-top: clamp(66px, 9vw, 104px);
+      scroll-margin-top: 96px;
+    }
+
+    .split-head {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+      align-items: end;
+    }
+
+    @media (min-width: 860px) {
+      .split-head {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 64px;
+      }
+    }
+
+    .section-index {
+      margin: 0 0 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.38);
+    }
+
+    .section-title {
+      max-width: 20ch;
+      margin: 0;
+      color: #fff;
+      font-size: clamp(1.75rem, 3.5vw, 2.8rem);
+      font-weight: 640;
+      line-height: 1.13;
+      letter-spacing: -0.035em;
+    }
+
+    .section-lede {
+      box-sizing: border-box;
+      max-width: 54ch;
+      margin: 0;
+      padding: 16px 20px;
+      border-left: 1.5px solid #E05A36;
+      border-radius: 0px;
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.56);
+      font-size: 14.5px;
+      line-height: 1.75;
+    }
+
+    .sandbox {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .sandbox {
+        grid-template-columns: 268px minmax(0, 1fr);
+        gap: 24px;
+      }
+    }
+
+    .sandbox-controls {
+      display: grid;
+      align-content: start;
+      gap: 22px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 36px;
+      background: var(--surface);
+    }
+
+    .control-label {
+      margin: 0 0 10px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .segmented {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border: 0;
+      border-radius: 9999px;
+      background: rgba(118, 118, 128, 0.24);
+    }
+
+    .segmented .gc-seg-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      z-index: 0;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.27);
+      box-shadow: 0 2px 20px rgba(0, 0, 0, 0.06);
+      will-change: transform, width;
+      transition:
+        transform 360ms cubic-bezier(0.22, 1.10, 0.36, 1),
+        width 340ms cubic-bezier(0.22, 1.10, 0.36, 1);
+    }
+
+    .segment {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 9999px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 510;
+      line-height: 20px;
+      cursor: pointer;
+      transition: color 0.15s ease-out, transform 160ms ease-out;
+    }
+
+    .segment:active {
+      transform: scale(0.96);
+      transition: transform 120ms ease-out;
+    }
+
+    .segment:hover {
+      color: #fff;
+    }
+
+    .segment.is-selected {
+      background: transparent;
+      color: #fff;
+      font-weight: 590;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .control-hint {
+      margin: 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--line-soft);
+      font-size: 11px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.38);
+    }
+
+    .sandbox-stage {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 40px;
+      background: var(--surface);
+    }
+
+    .wallpaper {
+      position: relative;
+      display: grid;
+      place-items: center;
+      height: 272px;
+      border-radius: 28px;
+      overflow: hidden;
+      perspective: 900px;
+      background: linear-gradient(135deg, #dcebf7 0%, #9dbbd3 44%, #e8f1f7 70%, #93a9be 100%);
+      transition: background 0.35s ease;
+    }
+
+    .wallpaper[data-tone="deep"] {
+      background: linear-gradient(135deg, #070d17 0%, #0d192b 55%, #12243d 100%);
+    }
+
+    .wallpaper-orb {
+      position: absolute;
+      z-index: 0;
+      border-radius: 9999px;
+      pointer-events: none;
+      will-change: transform;
+      transition: background 0.45s ease;
+    }
+
+    .wallpaper-orb-1 {
+      top: 20px;
+      left: 14%;
+      width: 210px;
+      height: 150px;
+      background: radial-gradient(ellipse at 40% 40%, rgba(2, 132, 199, 0.56) 0%, rgba(2, 132, 199, 0.48) 54%, transparent 78%);
+      animation: orb-drift-1 12s ease-in-out infinite alternate;
+    }
+
+    .wallpaper-orb-2 {
+      bottom: 16px;
+      right: 14%;
+      width: 240px;
+      height: 132px;
+      background: radial-gradient(ellipse at 60% 50%, rgba(251, 146, 60, 0.52) 0%, rgba(251, 146, 60, 0.45) 54%, transparent 78%);
+      animation: orb-drift-2 12s ease-in-out infinite alternate;
+    }
+
+    .wallpaper[data-tone="deep"] .wallpaper-orb-1 {
+      background: rgba(14, 165, 233, 0.55);
+    }
+
+    .wallpaper[data-tone="deep"] .wallpaper-orb-2 {
+      background: rgba(99, 102, 241, 0.52);
+    }
+
+    @keyframes orb-drift-1 {
+      0% { transform: translate3d(-24px, -14px, 0) rotate(-8deg) scale(0.96); }
+      50% { transform: translate3d(56px, 28px, 0) rotate(6deg) scale(1.06); }
+      100% { transform: translate3d(120px, 56px, 0) rotate(14deg) scale(0.98); }
+    }
+
+    @keyframes orb-drift-2 {
+      0% { transform: translate3d(20px, 14px, 0) rotate(10deg) scale(1); }
+      50% { transform: translate3d(-56px, -24px, 0) rotate(-4deg) scale(1.07); }
+      100% { transform: translate3d(-122px, -52px, 0) rotate(-12deg) scale(0.95); }
+    }
+
+    @keyframes card-float {
+      0% { translate: 0 -3px; }
+      100% { translate: 0 3px; }
+    }
+
+    .glass-card {
+      --rx: 0deg;
+      --ry: 0deg;
+      --mx: 50%;
+      --my: 50%;
+      --sheen-opacity: 0;
+      position: relative;
+      z-index: 2;
+      width: min(80%, 340px);
+      padding: 20px;
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+      backdrop-filter: blur(12px) saturate(185%);
+      -webkit-backdrop-filter: blur(12px) saturate(185%);
+      box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.14);
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      animation: card-float 6s ease-in-out infinite alternate;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+      will-change: transform, translate;
+    }
+
+    .glass-card.is-tilting {
+      transition: transform 0.08s linear, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .wallpaper[data-tone="deep"] .glass-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+      backdrop-filter: blur(12px) saturate(180%);
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      background: radial-gradient(240px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.22), transparent 70%);
+      opacity: var(--sheen-opacity);
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .glass-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .glass-card-kicker,
+    .glass-card-foot {
+      display: block;
+      color: inherit;
+      opacity: 0.65;
+    }
+
+    .glass-card-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .glass-card-text {
+      margin: 9px 0 11px;
+      font-size: clamp(19px, 3vw, 27px);
+      font-weight: 400;
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+    }
+
+    .glass-card-foot {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    .telemetry-bar {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric {
+      flex: 1 1 128px;
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--surface-2);
+    }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .metric-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 17px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .metric-status {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .metric-status.pass {
+      color: var(--green);
+    }
+
+    .metric-status.fail {
+      color: var(--red);
+    }
+
+    .sample-readout {
+      flex: 1 1 210px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      min-width: 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--surface-2);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .sample-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sample-val {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sample-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      flex: 0 0 auto;
+    }
+
+    .sample-readout code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: #fff;
+    }
+    .bento {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    @media (min-width: 820px) {
+      .bento {
+        grid-template-columns: 1fr 1fr;
+        gap: 56px;
+      }
+    }
+
+    .bento-card {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    .card-eyebrow,
+    .card-title {
+      display: block;
+    }
+
+    .card-eyebrow {
+      margin-bottom: 3px;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .card-title {
+      color: #fff;
+      font-size: 16.5px;
+      font-weight: 620;
+      letter-spacing: -0.02em;
+    }
+
+    .radius-visual {
+      position: relative;
+      width: 100%;
+    }
+
+    .radius-outer {
+      position: relative;
+      width: 100%;
+      min-height: 196px;
+      border-radius: var(--outer-radius);
+      padding: var(--pad);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .radius-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 120px;
+      border-radius: var(--inner-radius);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid #E05A36;
+    }
+
+    .radius-label {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+      pointer-events: none;
+    }
+
+    .radius-blueprint {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .bp-guide {
+      stroke: rgba(255, 255, 255, 0.14);
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+    }
+
+    .bp-arc-outer {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.55);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
+
+    .bp-arc-inner {
+      fill: none;
+      stroke: #E05A36;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
+
+    .bp-ray-outer {
+      stroke: rgba(255, 255, 255, 0.35);
+      stroke-width: 1;
+    }
+
+    .bp-ray-inner {
+      stroke: #E05A36;
+      stroke-width: 1;
+    }
+
+    .bp-right-angle {
+      fill: none;
+      stroke: #E05A36;
+      stroke-width: 1.5;
+      stroke-linejoin: miter;
+    }
+
+    .bp-crosshair line {
+      stroke: rgba(255, 255, 255, 0.78);
+      stroke-width: 1;
+    }
+
+    .radius-status-pill {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.58);
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.58);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .radius-status-pill.is-clamped {
+      border-color: rgba(224, 90, 54, 0.4);
+      color: #E05A36;
+    }
+
+    .radius-formula {
+      margin: -4px 0 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    .radius-formula strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .sliders {
+      display: grid;
+      gap: 14px;
+    }
+
+    .slider-row {
+      display: grid;
+      gap: 6px;
+    }
+
+    .slider-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    .slider-meta output {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #fff;
+    }
+
+    .radius-readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line-soft);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .radius-readout code {
+      margin-left: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #fff;
+    }
+
+    .a11y-preview {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 210px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #070708;
+    }
+
+    .a11y-wallpaper {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #0a0a0c;
+    }
+
+    .a11y-wave {
+      position: absolute;
+      inset: -12%;
+      z-index: 0;
+      opacity: 0.9;
+    }
+
+    .a11y-wave-cobalt {
+      background: linear-gradient(
+        115deg,
+        transparent 30%,
+        #1e3a8a 38%,
+        #3b82f6 48%,
+        transparent 56%
+      );
+      animation: a11y-wave-drift 10s ease-in-out infinite alternate;
+    }
+
+    .a11y-wave-teal {
+      background: linear-gradient(
+        115deg,
+        transparent 45%,
+        #0f766e 52%,
+        #14b8a6 62%,
+        transparent 70%
+      );
+      animation: a11y-wave-drift 12s ease-in-out infinite alternate-reverse 2s;
+    }
+
+    .a11y-wave-amber {
+      background: linear-gradient(
+        115deg,
+        transparent 60%,
+        #b45309 68%,
+        #d97706 78%,
+        transparent 86%
+      );
+      animation: a11y-wave-drift 14s ease-in-out infinite alternate 4s;
+    }
+
+    @keyframes a11y-wave-drift {
+      from {
+        background-position: 0% 50%;
+      }
+      to {
+        background-position: 60% 50%;
+      }
+    }
+
+    .a11y-hud {
+      position: relative;
+      z-index: 1;
+      max-width: 310px;
+      width: 100%;
+      border-radius: 24px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 14, 20, 0.42);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: background 0.25s ease, border 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .a11y-preview.reduce .a11y-hud {
+      background: #1C1C1E;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .a11y-preview.contrast .a11y-hud {
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: rgba(10, 10, 11, 0.82);
+    }
+
+    .a11y-preview.reduce.contrast .a11y-hud {
+      background: #1C1C1E;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .a11y-top-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .a11y-album-art {
+      flex: 0 0 auto;
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .a11y-art-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #4338ca 0%, #991b1b 52%, #7f1d1d 100%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+
+    .a11y-info-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      margin-left: 12px;
+    }
+
+    .a11y-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .a11y-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .a11y-title {
+      margin: 0 0 1px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .a11y-subtitle {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 11.5px;
+      line-height: 1.2;
+    }
+
+    .a11y-output-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .a11y-transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 2px 6px 0;
+    }
+
+    .a11y-scrubber {
+      margin-top: 11px;
+    }
+
+    .a11y-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .a11y-fill {
+      height: 100%;
+      width: 26%;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+    }
+
+    .a11y-timestamps {
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .a11y-time-elapsed,
+    .a11y-time-remaining {
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    .switch-list {
+      display: grid;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-top: 1px solid var(--line-soft);
+      cursor: pointer;
+    }
+
+    .switch-name {
+      display: block;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 550;
+    }
+
+    .switch-desc {
+      display: block;
+      margin-top: 3px;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 10.5px;
+    }
+
+    .switch-copy {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .a11y-state {
+      margin: -4px 0 0;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .a11y-state span {
+      color: #fff;
+    }
+
+    .a11y-code {
+      height: auto;
+      margin: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-2);
+      overflow: visible;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .showcase {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .showcase {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+        gap: 26px;
+      }
+    }
+
+    .showcase-stage {
+      position: relative;
+      min-height: 380px;
+      border: 1px solid var(--line);
+      border-radius: 40px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    @media (min-width: 600px) {
+      .showcase-stage {
+        min-height: 420px;
+      }
+    }
+
+    .feature-panel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px) scale(0.99);
+      transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
+    }
+
+    .feature-panel.is-active {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+    }
+
+    .feature-list {
+      display: grid;
+      gap: 2px;
+    }
+
+    .feature-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 12px;
+      width: 100%;
+      padding: 15px 14px 15px 18px;
+      border: 0;
+      border-radius: 24px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .feature-item::before {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      left: 0;
+      width: 2px;
+      border-radius: 2px;
+      background: transparent;
+      transition: background 0.2s ease;
+    }
+
+    .feature-item:hover {
+      background: var(--surface-2);
+    }
+
+    .feature-item.is-active {
+      background: var(--surface-3);
+    }
+
+    .feature-item.is-active::before {
+      background: #fff;
+    }
+
+    .feature-index {
+      padding-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.34);
+    }
+
+    .feature-item.is-active .feature-index {
+      color: #fff;
+    }
+
+    .feature-title {
+      display: block;
+      color: rgba(255, 255, 255, 0.74);
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .feature-item.is-active .feature-title {
+      color: #fff;
+    }
+
+    .feature-desc {
+      display: block;
+      margin-top: 5px;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 11.5px;
+      line-height: 1.6;
+    }
+
+    .drag-scene {
+      position: relative;
+      flex: 1;
+      border: 1px solid var(--line-soft);
+      border-radius: 28px;
+      overflow: hidden;
+      background: linear-gradient(90deg, #e8eef4 0%, #dbe4ed 42%, #0a0d12 58%, #050608 100%);
+    }
+
+    .drag-path {
+      position: absolute;
+      top: 50%;
+      right: 18%;
+      left: 18%;
+      border-top: 1px dashed rgba(255, 255, 255, 0.28);
+    }
+
+    .drag-card {
+      position: absolute;
+      top: 50%;
+      left: 32%;
+      width: 176px;
+      padding: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 24px;
+      background: rgba(10, 12, 18, 0.22);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.32);
+      transform: translate(-50%, -50%);
+      animation: card-sweep 6s ease-in-out infinite;
+    }
+
+    @keyframes card-sweep {
+      0%, 100% { left: 34%; }
+      50% { left: 66%; }
+    }
+
+    .drag-card-label {
+      display: block;
+      margin-bottom: 10px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .drag-card-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      color: #fff;
+      font-size: 10.5px;
+    }
+
+    .drag-toggle {
+      width: 20px;
+      height: 12px;
+      flex: 0 0 auto;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .drag-toggle.on {
+      background: var(--blue);
+    }
+
+    .scene-tag {
+      position: absolute;
+      top: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9px;
+    }
+
+    .tag-light { left: 12px; }
+    .tag-dark { right: 12px; }
+
+    .scene-caption {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 2px 0;
+      color: rgba(255, 255, 255, 0.44);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .beacon-scene {
+      position: relative;
+      flex: 1;
+      border: 1px solid var(--line-soft);
+      border-radius: 28px;
+      overflow: hidden;
+      background: radial-gradient(circle at 62% 34%, rgba(255, 255, 255, 0.09), transparent 55%), #080808;
+    }
+
+    .beacon-grid {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .beacon-target {
+      position: absolute;
+      top: 38%;
+      left: 62%;
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      margin: -27px;
+      border: 1px solid rgba(255, 59, 48, 0.75);
+      border-radius: 50%;
+      box-shadow: 0 0 0 8px rgba(255, 59, 48, 0.08), 0 0 30px rgba(255, 59, 48, 0.22);
+      animation: target-drift 5s ease-in-out infinite;
+    }
+
+    .beacon-target::before,
+    .beacon-target::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 59, 48, 0.6);
+    }
+
+    .beacon-target::before {
+      width: 1px;
+      height: 14px;
+    }
+
+    .beacon-target::after {
+      width: 14px;
+      height: 1px;
+    }
+
+    .beacon-target span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 14px rgba(255, 59, 48, 0.9);
+    }
+
+    @keyframes target-drift {
+      0%, 100% { transform: translate(-6px, 4px); }
+      50% { transform: translate(10px, -8px); }
+    }
+
+    .beacon-popover {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      width: min(236px, calc(100% - 32px));
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px;
+      background: rgba(12, 14, 18, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    .beacon-popover-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .beacon-kv {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 3px 0;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 10.5px;
+    }
+
+    .beacon-kv code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #fff;
+    }
+
+    .beacon-kv code.bad {
+      color: var(--red);
+    }
+
+    .fix-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      height: 100%;
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.01)), var(--surface-2);
+    }
+
+    .fix-eyebrow {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .fix-headline {
+      margin: 0;
+      color: #fff;
+      font-size: clamp(18px, 2.6vw, 23px);
+      font-weight: 620;
+      letter-spacing: -0.025em;
+    }
+
+    .fix-meters {
+      display: grid;
+      gap: 14px;
+    }
+
+    .fix-meter {
+      display: grid;
+      gap: 7px;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 11px;
+    }
+
+    .fix-numbers {
+      margin-left: 6px;
+    }
+
+    .fix-numbers code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #fff;
+    }
+
+    .fix-numbers code.good {
+      color: var(--green);
+    }
+
+    .fix-bar {
+      position: relative;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+
+    .fix-bar i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 9999px;
+    }
+
+    .fix-before {
+      width: 34%;
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .fix-after {
+      width: 62%;
+      background: rgba(48, 209, 88, 0.8);
+    }
+
+    .fix-before.short { width: 22%; }
+    .fix-after.wide { width: 78%; }
+
+    .fix-locks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fix-locks span {
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .css-window {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: #080808;
+      overflow: hidden;
+    }
+
+    .css-window-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .copy-btn {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-3);
+      color: #fff;
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .css-window pre {
+      flex: 1;
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      line-height: 1.75;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .physics-wrap {
+      margin-top: 34px;
+      overflow-x: auto;
+    }
+
+    .physics-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .physics-table th,
+    .physics-table td {
+      padding: 14px 16px;
+      vertical-align: top;
+    }
+
+    .physics-table thead th {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .physics-table tbody tr + tr {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .physics-table tbody th {
+      color: #fff;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .physics-table tbody td {
+      color: rgba(255, 255, 255, 0.54);
+      line-height: 1.6;
+    }
+
+    .physics-table code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #fff;
+    }
+
+    .site-footer {
+      max-width: 1120px;
+      margin: clamp(76px, 10vw, 122px) auto 0;
+      padding: 34px 20px 42px;
+      border-top: 1px solid var(--line-soft);
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 38px;
+    }
+
+    @media (min-width: 760px) {
+      .footer-top {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+        gap: 48px;
+      }
+    }
+
+    .footer-tagline {
+      margin: 14px 0 6px;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .footer-note {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 12px;
+    }
+
+    .footer-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 26px;
+    }
+
+    @media (min-width: 560px) {
+      .footer-cols {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .footer-col p {
+      margin: 0 0 12px;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .footer-col a {
+      display: block;
+      margin-top: 8px;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: 12.5px;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-col a:hover {
+      color: #fff;
+    }
+
+    .footer-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 38px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line-soft);
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 11px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wallpaper-orb,
+      .glass-card,
+      .drag-card,
+      .beacon-target {
+        animation: none;
+      }
+
+      :global(.guide-jump-tabs .gc-seg-thumb),
+      :global(.guide-jump-tabs.p-segmented-touch .p-segment > span),
+      .segmented .gc-seg-thumb,
+      .segment {
+        transition: none;
+      }
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .footer-brand-line {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      justify-content: center;
+    }
+
+    .footer-divider {
+      color: rgba(255, 255, 255, 0.2);
+      font-weight: 300;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .footer-links {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .footer-link {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 13.5px;
+      font-weight: 400;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-link:hover {
+      color: #fff;
+    }
+
+    .footer-dot {
+      color: rgba(255, 255, 255, 0.18);
+      line-height: 1;
+      user-select: none;
+    }
+
+    .footer-humor {
+      margin: 14px 0 6px 0;
+    }
+
+    .footer-copy {
+      margin: 0;
+    }
+  </style>
+  <script>
+    (() => {
+      // Smooth in-page navigation, including footer links.
+      document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          const id = (link.getAttribute('href') || '').slice(1);
+          const target = id ? document.getElementById(id) : null;
+          if (!target) return;
+          event.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          window.history.replaceState(null, '', `#${id}`);
+        });
+      });
+
+      // Inline glass pill: pointer-tracked fluid specular, click to lock it.
+      const heroPill = document.getElementById('hero-pill') as HTMLButtonElement | null;
+      if (heroPill) {
+        heroPill.addEventListener('pointermove', (event) => {
+          const rect = heroPill.getBoundingClientRect();
+          const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+          const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+          heroPill.style.setProperty('--glint-x', `${x.toFixed(1)}%`);
+          heroPill.style.setProperty('--lx', `${x.toFixed(1)}%`);
+          heroPill.style.setProperty('--ly', `${y.toFixed(1)}%`);
+        });
+        heroPill.addEventListener('pointerleave', () => {
+          if (!heroPill.classList.contains('is-locked')) {
+            heroPill.style.setProperty('--glint-x', '30%');
+            heroPill.style.setProperty('--lx', '50%');
+            heroPill.style.setProperty('--ly', '50%');
+          }
+        });
+        heroPill.addEventListener('click', () => {
+          const locked = heroPill.classList.toggle('is-locked');
+          heroPill.setAttribute('aria-pressed', String(locked));
+        });
+      }
+
+      // Shared sliding Liquid Glass thumb helper for segmented controls.
+      const jiggleAnimations = new WeakMap<HTMLElement, Animation>();
+      const moveSlidingThumb = (
+        thumb: HTMLElement | null,
+        target: HTMLElement | null,
+        animateChange: boolean,
+        immediate = false
+      ) => {
+        if (!thumb || !target) return;
+        if (immediate) {
+          thumb.style.transition = 'none';
+        }
+        thumb.style.transform = `translateX(${target.offsetLeft}px)`;
+        thumb.style.width = `${target.offsetWidth}px`;
+        if (immediate) {
+          void thumb.offsetWidth;
+          thumb.style.transition = '';
+          return;
+        }
+        if (
+          animateChange &&
+          typeof thumb.animate === 'function' &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          jiggleAnimations.get(thumb)?.cancel();
+          const anim = thumb.animate(
+            [
+              { scale: '1 1' },
+              { scale: '1.055 0.945', offset: 0.4 },
+              { scale: '1 1' },
+            ],
+            { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+          jiggleAnimations.set(thumb, anim);
+        }
+      };
+
+      // Top-bar section switcher: clicks and scrolling share one active pill.
+      const jumpTabsContainer = document.querySelector<HTMLElement>('.guide-jump-tabs');
+      const jumpThumb = jumpTabsContainer?.querySelector<HTMLElement>('.gc-seg-thumb') || null;
+      const tabInputs = Array.from(document.querySelectorAll<HTMLInputElement>('.guide-section-tab'));
+      const sectionIds = tabInputs
+        .map((input) => input.dataset.target || '')
+        .filter((id): id is string => Boolean(id));
+      let activeJumpId: string | null = null;
+      let manualScrollUntil = 0;
+      let lastNavAt = 0;
+
+      const getJumpLabel = (id: string) =>
+        tabInputs.find((input) => input.dataset.target === id)?.closest<HTMLElement>('.p-segment') || null;
+
+      const activateTab = (id: string) => {
+        const isInitial = activeJumpId === null;
+        const changed = activeJumpId !== id;
+        activeJumpId = id;
+        tabInputs.forEach((input) => {
+          input.checked = input.dataset.target === id;
+        });
+        moveSlidingThumb(jumpThumb, getJumpLabel(id), !isInitial && changed, isInitial);
+      };
+
+      const goToSection = (id: string) => {
+        const now = Date.now();
+        if (now - lastNavAt < 80) return;
+        lastNavAt = now;
+        activateTab(id);
+        const target = document.getElementById(id);
+        if (!target) return;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.history.replaceState(null, '', `#${id}`);
+        manualScrollUntil = now + 900;
+      };
+
+      tabInputs.forEach((input) => {
+        const id = input.dataset.target || '';
+        input.addEventListener('click', () => goToSection(id));
+        input.addEventListener('change', () => goToSection(id));
+      });
+
+      const syncActiveTab = () => {
+        if (Date.now() < manualScrollUntil) return;
+        let activeId = sectionIds[0] || '';
+        sectionIds.forEach((id) => {
+          const section = document.getElementById(id);
+          if (section && section.getBoundingClientRect().top <= 170) activeId = id;
+        });
+        activateTab(activeId);
+      };
+
+      if (jumpTabsContainer && typeof ResizeObserver !== 'undefined') {
+        const jumpObserver = new ResizeObserver(() => {
+          if (activeJumpId) {
+            moveSlidingThumb(jumpThumb, getJumpLabel(activeJumpId), false, true);
+          }
+        });
+        jumpObserver.observe(jumpTabsContainer);
+      }
+
+      window.addEventListener('scroll', syncActiveTab, { passive: true });
+      window.addEventListener('resize', syncActiveTab);
+      window.addEventListener('load', syncActiveTab);
+      syncActiveTab();
+
+      // Live WCAG / APCA contrast sandbox.
+      const state: Record<string, string> = { tone: 'bright', weight: '400', ink: 'light' };
+      const wallpaper = document.getElementById('sandbox-wallpaper');
+      const sampleText = document.getElementById('sandbox-text');
+      const wcagValue = document.getElementById('wcag-value');
+      const apcaValue = document.getElementById('apca-value');
+      const wcagStatus = document.getElementById('wcag-status');
+      const apcaStatus = document.getElementById('apca-status');
+      const wcagMetric = document.getElementById('wcag-metric');
+      const apcaMetric = document.getElementById('apca-metric');
+      const glassHex = document.getElementById('glass-hex');
+      const textHex = document.getElementById('text-hex');
+      const glassSwatch = document.getElementById('glass-swatch');
+      const textSwatch = document.getElementById('text-swatch');
+
+      const TINT = [255, 255, 255];
+      const TINT_ALPHA: Record<string, number> = { bright: 0.09, deep: 0.045 };
+      const BASE: Record<string, number[]> = { bright: [190, 210, 230], deep: [12, 30, 48] };
+      const toHex = (rgb: number[]) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+      const lin = (c: number) => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      const luminance = (rgb: number[]) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+      const wcag = (a: number[], b: number[]) => {
+        const la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      };
+      const apca = (text: number[], bg: number[]) => {
+        const y = (rgb: number[]) => {
+          const r = Math.pow(rgb[0] / 255, 2.4);
+          const g = Math.pow(rgb[1] / 255, 2.4);
+          const b = Math.pow(rgb[2] / 255, 2.4);
+          const raw = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
+          return raw < 0.022 ? raw + Math.pow(0.022 - raw, 1.414) : raw;
+        };
+        const yt = y(text), yb = y(bg);
+        if (Math.abs(yb - yt) < 0.0005) return 0;
+        if (yb > yt) {
+          const sapc = (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14;
+          return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+        }
+        const sapc = (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14;
+        return sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+      };
+
+      const updateSandbox = () => {
+        const base = BASE[state.tone] || BASE.bright;
+        const alpha = TINT_ALPHA[state.tone] ?? TINT_ALPHA.bright;
+        const glass = base.map((c, i) => Math.round(c * (1 - alpha) + TINT[i] * alpha));
+        const text = state.ink === 'light' ? [255, 255, 255] : [15, 23, 42];
+        const ratio = wcag(glass, text);
+        const lc = Math.abs(apca(text, glass));
+        const wcagFail = ratio < 3.5;
+        const apcaFail = lc < 45;
+
+        wallpaper?.setAttribute('data-tone', state.tone);
+        if (sampleText) {
+          sampleText.style.color = toHex(text);
+          sampleText.style.fontWeight = state.weight;
+        }
+        if (wcagValue) wcagValue.textContent = `${ratio.toFixed(2)}:1`;
+        if (apcaValue) apcaValue.textContent = `Lc ${Math.round(lc)}`;
+        if (wcagStatus) {
+          wcagStatus.textContent = wcagFail ? 'Fail' : 'Pass';
+          wcagStatus.className = `metric-status ${wcagFail ? 'fail' : 'pass'}`;
+        }
+        if (apcaStatus) {
+          apcaStatus.textContent = apcaFail ? 'Fail' : 'Pass';
+          apcaStatus.className = `metric-status ${apcaFail ? 'fail' : 'pass'}`;
+        }
+        wcagMetric?.classList.toggle('is-fail', wcagFail);
+        apcaMetric?.classList.toggle('is-fail', apcaFail);
+        const glassColor = toHex(glass);
+        const textColor = toHex(text);
+        if (glassHex) glassHex.textContent = glassColor;
+        if (textHex) textHex.textContent = textColor;
+        if (glassSwatch) glassSwatch.style.backgroundColor = glassColor;
+        if (textSwatch) textSwatch.style.backgroundColor = textColor;
+      };
+
+      const sandboxGlassCard = wallpaper?.querySelector<HTMLElement>('.glass-card') || null;
+      if (wallpaper && sandboxGlassCard) {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        wallpaper.addEventListener('pointermove', (event) => {
+          const stageRect = wallpaper.getBoundingClientRect();
+          const cardRect = sandboxGlassCard.getBoundingClientRect();
+          if (!stageRect.width || !stageRect.height) return;
+          const nx = Math.max(-1, Math.min(1, ((event.clientX - stageRect.left) / stageRect.width - 0.5) * 2));
+          const ny = Math.max(-1, Math.min(1, ((event.clientY - stageRect.top) / stageRect.height - 0.5) * 2));
+          if (!reducedMotion.matches) {
+            sandboxGlassCard.classList.add('is-tilting');
+            sandboxGlassCard.style.setProperty('--rx', `${(-ny * 5).toFixed(2)}deg`);
+            sandboxGlassCard.style.setProperty('--ry', `${(nx * 5).toFixed(2)}deg`);
+          }
+          sandboxGlassCard.style.setProperty('--mx', `${(event.clientX - cardRect.left).toFixed(1)}px`);
+          sandboxGlassCard.style.setProperty('--my', `${(event.clientY - cardRect.top).toFixed(1)}px`);
+          sandboxGlassCard.style.setProperty('--sheen-opacity', '1');
+        });
+        wallpaper.addEventListener('pointerleave', () => {
+          sandboxGlassCard.classList.remove('is-tilting');
+          sandboxGlassCard.style.setProperty('--rx', '0deg');
+          sandboxGlassCard.style.setProperty('--ry', '0deg');
+          sandboxGlassCard.style.setProperty('--sheen-opacity', '0');
+        });
+      }
+
+      document.querySelectorAll<HTMLElement>('.segmented').forEach((container) => {
+        const thumb = container.querySelector<HTMLElement>('.gc-seg-thumb');
+        const syncSegmented = () => {
+          const selected = container.querySelector<HTMLElement>('.segment.is-selected');
+          moveSlidingThumb(thumb, selected, false, true);
+        };
+        syncSegmented();
+        if (typeof ResizeObserver !== 'undefined') {
+          const observer = new ResizeObserver(syncSegmented);
+          observer.observe(container);
+        } else {
+          window.addEventListener('resize', syncSegmented);
+        }
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.segment').forEach((button) => {
+        button.addEventListener('click', () => {
+          const group = button.dataset.group;
+          const value = button.dataset.value;
+          if (!group || !value) return;
+          const changed = !button.classList.contains('is-selected');
+          document.querySelectorAll<HTMLButtonElement>(`.segment[data-group="${group}"]`).forEach((peer) => {
+            const selected = peer === button;
+            peer.classList.toggle('is-selected', selected);
+            peer.setAttribute('aria-pressed', String(selected));
+          });
+          const container = button.closest<HTMLElement>('.segmented');
+          const thumb = container?.querySelector<HTMLElement>('.gc-seg-thumb') || null;
+          moveSlidingThumb(thumb, button, changed, false);
+          state[group] = value;
+          updateSandbox();
+        });
+      });
+      updateSandbox();
+
+      // Concentric radius visualizer. The range advances in sub-pixel steps;
+      // only the px readouts and preview geometry snap to whole pixels.
+      type PuppertinoWindow = Window & {
+        PuppertinoSliders?: { syncAll: () => void };
+        PuppertinoLiquidGlass?: { enhance: (root?: ParentNode | null) => void };
+      };
+
+      const outerSlider = document.getElementById('outer-slider') as HTMLInputElement | null;
+      const padSlider = document.getElementById('pad-slider') as HTMLInputElement | null;
+      const radiusVisual = document.getElementById('radius-visual');
+      const bpGuideX = document.getElementById('bp-guide-x');
+      const bpGuideY = document.getElementById('bp-guide-y');
+      const bpArcOuter = document.getElementById('bp-arc-outer');
+      const bpArcInner = document.getElementById('bp-arc-inner');
+      const bpRayOuter = document.getElementById('bp-ray-outer');
+      const bpRayInner = document.getElementById('bp-ray-inner');
+      const bpRightAngle = document.getElementById('bp-right-angle');
+      const bpCrossH = document.getElementById('bp-cross-h');
+      const bpCrossV = document.getElementById('bp-cross-v');
+      const radiusStatusPill = document.getElementById('radius-status-pill');
+      const guideSliders = [outerSlider, padSlider].filter(
+        (input): input is HTMLInputElement => Boolean(input)
+      );
+      const sliderRanges = new Map(
+        guideSliders.map((input) => [input, { min: Number(input.min), max: Number(input.max) }])
+      );
+      const setText = (id: string, value: string) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = value;
+      };
+
+      // Same fill math as ControlsSidebar: the accent edge stays under the
+      // thumb center, and the fill reads --p-slider-thumb-w so it follows the
+      // pointer/touch size without ever easing behind the native thumb.
+      const paintSliderFill = (input: HTMLInputElement) => {
+        const range = sliderRanges.get(input);
+        if (!range) return;
+        const value = Number(input.value);
+        const ratio = range.max === range.min ? 0 : (value - range.min) / (range.max - range.min);
+        input.style.setProperty('--p-slider-ratio', String(ratio));
+        input.style.setProperty(
+          '--p-slider-fill',
+          `calc(var(--p-slider-thumb-w) / 2 + ${ratio} * (100% - var(--p-slider-thumb-w)))`
+        );
+      };
+
+      // One frame owns every visual write for a tick: track fill, readouts
+      // and the concentric preview geometry. No state writes or snapping.
+      const paintRadius = () => {
+        if (!outerSlider || !padSlider) return;
+        const outer = Math.round(Number(outerSlider.value));
+        const pad = Math.round(Number(padSlider.value));
+        const inner = Math.max(0, outer - pad);
+        radiusVisual?.style.setProperty('--outer-radius', `${outer}px`);
+        radiusVisual?.style.setProperty('--pad', `${pad}px`);
+        radiusVisual?.style.setProperty('--inner-radius', `${inner}px`);
+        setText('outer-out', `${outer}px`);
+        setText('pad-out', `${pad}px`);
+        setText('inner-value', `${inner}px`);
+        setText('r-outer', `${outer}px`);
+        setText('r-pad', `${pad}px`);
+        setText('r-inner', `${inner}px`);
+
+        // Shell geometry: outer shell sits directly on the page background;
+        // the inner shell is padded inside it.
+        const outerEl = document.getElementById('radius-outer');
+        const innerEl = document.getElementById('radius-inner');
+        const labelEl = document.getElementById('radius-label');
+        if (outerEl) {
+          outerEl.style.borderRadius = `${outer}px`;
+          outerEl.style.padding = `${pad}px`;
+        }
+        if (innerEl) {
+          innerEl.style.borderRadius = `${inner}px`;
+          innerEl.style.borderColor = inner === 0 ? 'rgba(255, 255, 255, 0.28)' : '#E05A36';
+        }
+        if (labelEl) {
+          labelEl.textContent = inner > 0 ? `R_inner = ${inner}px · Concentric` : `R_inner = 0px · Clamped`;
+        }
+
+        // Live CAD blueprint geometry anchored to the top-left corner (0, 0).
+        // Shared center: cx = cy = Padding + R_inner (equals R_outer when concentric).
+        const cx = pad + inner;
+        const cy = pad + inner;
+        const diag = Math.SQRT1_2;
+
+        bpGuideX?.setAttribute('x1', String(cx));
+        bpGuideX?.setAttribute('x2', String(cx));
+        bpGuideX?.setAttribute('y1', '0');
+        bpGuideX?.setAttribute('y2', String(cy));
+        bpGuideY?.setAttribute('x1', '0');
+        bpGuideY?.setAttribute('y1', String(cy));
+        bpGuideY?.setAttribute('x2', String(cx));
+        bpGuideY?.setAttribute('y2', String(cy));
+
+        bpCrossH?.setAttribute('x1', String(cx - 3));
+        bpCrossH?.setAttribute('x2', String(cx + 3));
+        bpCrossH?.setAttribute('y1', String(cy));
+        bpCrossH?.setAttribute('y2', String(cy));
+        bpCrossV?.setAttribute('x1', String(cx));
+        bpCrossV?.setAttribute('x2', String(cx));
+        bpCrossV?.setAttribute('y1', String(cy - 3));
+        bpCrossV?.setAttribute('y2', String(cy + 3));
+
+        bpArcOuter?.setAttribute(
+          'd',
+          `M 0 ${outer} A ${outer} ${outer} 0 0 1 ${outer} 0`
+        );
+        bpRayOuter?.setAttribute('x1', String(cx));
+        bpRayOuter?.setAttribute('y1', String(cy));
+        bpRayOuter?.setAttribute('x2', (cx - outer * diag).toFixed(1));
+        bpRayOuter?.setAttribute('y2', (cy - outer * diag).toFixed(1));
+
+        if (inner > 0) {
+          bpArcInner?.style.removeProperty('display');
+          bpArcInner?.setAttribute(
+            'd',
+            `M ${cx - inner} ${cy} A ${inner} ${inner} 0 0 1 ${cx} ${cy - inner}`
+          );
+          bpRayInner?.style.removeProperty('display');
+          bpRayInner?.setAttribute('x1', String(cx));
+          bpRayInner?.setAttribute('y1', String(cy));
+          bpRayInner?.setAttribute('x2', (cx - inner * diag).toFixed(1));
+          bpRayInner?.setAttribute('y2', (cy - inner * diag).toFixed(1));
+          bpRightAngle?.style.setProperty('display', 'none');
+          if (radiusStatusPill) {
+            radiusStatusPill.textContent = 'Concentric · Shared origin';
+            radiusStatusPill.classList.remove('is-clamped');
+          }
+        } else {
+          bpArcInner?.style.setProperty('display', 'none');
+          bpRayInner?.style.setProperty('display', 'none');
+          bpRightAngle?.style.removeProperty('display');
+          bpRightAngle?.setAttribute(
+            'd',
+            `M ${pad} ${pad + 10} L ${pad} ${pad} L ${pad + 10} ${pad} M ${pad} ${pad + 6} L ${pad + 6} ${pad + 6} L ${pad + 6} ${pad}`
+          );
+          if (radiusStatusPill) {
+            radiusStatusPill.textContent = 'R_inner clamped to 0px · Non-concentric';
+            radiusStatusPill.classList.add('is-clamped');
+          }
+        }
+
+        guideSliders.forEach(paintSliderFill);
+      };
+
+      let radiusFrame: number | null = null;
+      const scheduleRadiusPaint = () => {
+        if (radiusFrame !== null) return;
+        radiusFrame = requestAnimationFrame(() => {
+          radiusFrame = null;
+          paintRadius();
+        });
+      };
+      // Flush the queued tick on release instead of discarding it, so the
+      // last sub-pixel step still reaches the fill and the preview.
+      const flushRadiusPaint = () => {
+        if (radiusFrame === null) return;
+        cancelAnimationFrame(radiusFrame);
+        radiusFrame = null;
+        paintRadius();
+      };
+
+      guideSliders.forEach((input) => {
+        input.addEventListener('input', scheduleRadiusPaint);
+        input.addEventListener('change', flushRadiusPaint);
+        input.addEventListener('pointerup', flushRadiusPaint);
+        input.addEventListener('pointercancel', flushRadiusPaint);
+        input.addEventListener('touchend', flushRadiusPaint);
+        input.addEventListener('keyup', flushRadiusPaint);
+        input.addEventListener('blur', flushRadiusPaint);
+      });
+      paintRadius();
+
+      // Puppertino's touch variant is a class, not a Tailwind utility.
+      const touchSliders = window.matchMedia('(max-width: 1023px)');
+      const syncTouchSliders = () => {
+        guideSliders.forEach((input) => {
+          input.classList.toggle('p-slider-touch', touchSliders.matches);
+        });
+      };
+      syncTouchSliders();
+      touchSliders.addEventListener('change', syncTouchSliders);
+
+      // Load the same client-side Puppertino engines as the workbench so the
+      // sliders and switches get the identical lens/press behavior.
+      const puppertinoWindow = window as PuppertinoWindow;
+      const loadPuppertino = async () => {
+        if (!puppertinoWindow.PuppertinoSliders) {
+          await import('@codedgar/puppertino/js/sliders.js');
+        }
+        if (!puppertinoWindow.PuppertinoLiquidGlass) {
+          await import('@codedgar/puppertino/js/liquid_glass.js');
+        }
+        syncTouchSliders();
+        puppertinoWindow.PuppertinoSliders?.syncAll();
+        puppertinoWindow.PuppertinoLiquidGlass?.enhance(
+          document.querySelector('.guide-shell') ?? document
+        );
+      };
+      void loadPuppertino().catch(() => {});
+
+      // macOS accessibility fallbacks.
+      const a11yPreview = document.getElementById('a11y-preview');
+      const reduceSwitch = document.getElementById('reduce-switch') as HTMLInputElement | null;
+      const contrastSwitch = document.getElementById('contrast-switch') as HTMLInputElement | null;
+      const updateA11y = () => {
+        const reduce = Boolean(reduceSwitch?.checked);
+        const contrast = Boolean(contrastSwitch?.checked);
+        a11yPreview?.classList.toggle('reduce', reduce);
+        a11yPreview?.classList.toggle('contrast', contrast);
+        setText(
+          'a11y-state',
+          reduce && contrast ? 'Opaque + high contrast' : reduce ? 'Opaque surface' : contrast ? 'High-contrast glass' : 'Default frosted glass'
+        );
+      };
+      reduceSwitch?.addEventListener('change', updateA11y);
+      contrastSwitch?.addEventListener('change', updateA11y);
+      updateA11y();
+
+      // Click-to-switch feature showcase with arrow-key support.
+      const featureButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.feature-item'));
+      const panels = Array.from(document.querySelectorAll<HTMLElement>('.feature-panel'));
+      const activateFeature = (id: string) => {
+        featureButtons.forEach((button) => {
+          const selected = button.dataset.panel === id;
+          button.classList.toggle('is-active', selected);
+          button.setAttribute('aria-selected', String(selected));
+          button.tabIndex = selected ? 0 : -1;
+        });
+        panels.forEach((panel) => panel.classList.toggle('is-active', panel.id === `panel-${id}`));
+      };
+      featureButtons.forEach((button, index) => {
+        button.addEventListener('click', () => activateFeature(button.dataset.panel || ''));
+        button.addEventListener('keydown', (event) => {
+          const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+          const backward = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+          if (!forward && !backward) return;
+          event.preventDefault();
+          const next = featureButtons[(index + (forward ? 1 : -1) + featureButtons.length) % featureButtons.length];
+          next.focus();
+          activateFeature(next.dataset.panel || '');
+        });
+      });
+      activateFeature('drag');
+
+      // Copy-ready production CSS.
+      const copyButton = document.getElementById('copy-css') as HTMLButtonElement | null;
+      copyButton?.addEventListener('click', async () => {
+        const code = document.getElementById('css-code')?.textContent || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          copyButton.textContent = 'Copied';
+        } catch {
+          copyButton.textContent = 'Select & copy';
+        }
+        window.setTimeout(() => { copyButton.textContent = 'Copy'; }, 1600);
+      });
+    })();
+  </script>
 </BaseLayout>

@@ -292,8 +292,14 @@ export function extractBlurredBackdropSamples(
   blurCtx.drawImage(baseCanvas, 0, 0);
   blurCtx.restore();
 
-  const rx = Math.max(0, Math.floor(input.region.x * canvasWidth));
-  const ry = Math.max(0, Math.floor(input.region.y * canvasHeight));
+  const rx = Math.min(
+    Math.max(0, Math.floor(input.region.x * canvasWidth)),
+    canvasWidth - 1
+  );
+  const ry = Math.min(
+    Math.max(0, Math.floor(input.region.y * canvasHeight)),
+    canvasHeight - 1
+  );
   const rw = Math.max(
     24,
     Math.min(canvasWidth - rx, Math.floor(input.region.width * canvasWidth))
