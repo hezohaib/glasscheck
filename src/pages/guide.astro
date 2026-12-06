@@ -124,11 +124,29 @@ const rules = [
         <ul class="rules">
           {rules.map((rule) => <li>{rule}</li>)}
         </ul>
+
+        <a class="p-button p-button-touch p-button-primary closing-cta" href="/">Open Workbench</a>
       </section>
     </main>
 
     <footer class="guide-footer">
-      <a class="p-button p-button-touch p-button-primary" href="/">Open Workbench</a>
+      <p class="footer-meta">
+        <span>
+          Made by <a
+            class="footer-link"
+            href="https://iamzohaib.me"
+            target="_blank"
+            rel="noopener noreferrer">Zohaib</a
+          >
+        </span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a
+          class="footer-link"
+          href="https://github.com/hezohaib/glasscheck"
+          target="_blank"
+          rel="noopener noreferrer">GitHub</a
+        >
+      </p>
       <div class="theme-switch" role="group" aria-label="Guide appearance">
         <button type="button" data-theme="light" aria-pressed="true">Light</button>
         <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
@@ -171,9 +189,10 @@ const rules = [
       min-height: 100dvh;
       background: var(--gc-bg);
       color: var(--gc-text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-        sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+        'Helvetica Neue', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
     }
 
@@ -207,10 +226,12 @@ const rules = [
 
     .hero h1 {
       margin: 16px 0 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui,
+        sans-serif;
       font-size: clamp(2.15rem, 5.4vw, 3.15rem);
       font-weight: 600;
       line-height: 1.08;
-      letter-spacing: -0.035em;
+      letter-spacing: -0.025em;
       text-wrap: balance;
     }
 
@@ -234,9 +255,11 @@ const rules = [
 
     .block h2 {
       margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui,
+        sans-serif;
       font-size: 21px;
       font-weight: 600;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
     }
 
     .block-lede {
@@ -263,6 +286,7 @@ const rules = [
 
     .step-index {
       padding-top: 2px;
+      font-family: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
@@ -375,18 +399,67 @@ const rules = [
       opacity: 0.6;
     }
 
+    /* Puppertino's .p-button sets a fixed 34px height with line-height: 1,
+       which only centers the label through its own flex box. Own the box
+       metrics here so no page or link rule can push the text off-center. */
+    .closing-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      height: auto;
+      min-height: 36px;
+      padding: 8px 18px;
+      margin: 2rem 0 0;
+      line-height: 1.2;
+      vertical-align: middle;
+    }
+
     .guide-footer {
       flex: 0 0 auto;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
       width: 100%;
       max-width: 780px;
-      margin: 3.5rem auto 0;
+      margin: 3rem auto 0;
       padding: 1.5rem 24px 40px;
       border-top: 1px solid var(--gc-line);
+    }
+
+    .footer-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--gc-muted);
+    }
+
+    .footer-sep {
+      color: var(--gc-muted);
+      opacity: 0.6;
+    }
+
+    .footer-link {
+      color: var(--gc-text);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .footer-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .footer-link:focus-visible {
+      border-radius: 4px;
+      outline: 2px solid var(--gc-accent);
+      outline-offset: 2px;
     }
 
     @media (min-width: 720px) {
@@ -489,7 +562,8 @@ const rules = [
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .theme-switch button {
+      .theme-switch button,
+      .footer-link {
         transition: none;
       }
     }

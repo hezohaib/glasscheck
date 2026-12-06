@@ -23,10 +23,10 @@ import {
 } from '../utils/pixelSampler';
 import { GlassMockupContent } from './GlassMockupContent';
 
-// BaseLayout loads Inter's true 400/500/600/700 faces. Put it ahead of the
-// generic system stack on the preview cards so Linux can't snap 500/600.
+// Apple's system stack (SF Pro on Apple platforms) for the preview cards, so
+// their type matches the Workbench shell instead of a webfont fallback.
 const PREVIEW_FONT_STACK =
-  '"Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif';
 
 /** Local hex formatter for the hotspot readout; contrast math stays untouched. */
 function rgbToHex({ r, g, b }: RGB): string {

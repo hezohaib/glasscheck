@@ -6,6 +6,15 @@
 @import "@codedgar/puppertino/sliders";
 @import "@codedgar/puppertino/buttons";
 
+/* Apple system typography: SF Pro on Apple platforms, Helvetica Neue and the
+   native UI font elsewhere. Tailwind's font-sans / font-mono utilities read
+   these tokens, so readouts and export snippets share one source of truth. */
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
 
 @layer base {
   html {
@@ -23,6 +32,9 @@
     background-color: #09090b;
     color: #fafafa;
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   /* Studio-only desktop lock; docs/guide pages keep normal page scrolling. */

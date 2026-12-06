@@ -30,13 +30,7 @@ const ogImage = 'https://glasscheckui.vercel.app/og-image.png';
     <link rel="canonical" href={canonicalUrl} />
     <meta name="theme-color" content="#09090B" />
 
-    {/* Load true 400/500/600/700 Inter glyphs so preview weights never snap. */}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    {/* Apple's system stack is applied in index.css, so no webfont is needed. */}
 
     {/* Existing favicon from public/, plus the inline fallback from the original SPA shell. */}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
