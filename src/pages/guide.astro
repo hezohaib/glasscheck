@@ -144,22 +144,16 @@ const rules = [
     </main>
 
     <footer class="guide-footer">
-      <p class="footer-meta">
-        <span>
-          Made by <a
-            class="footer-link"
-            href="https://iamzohaib.me"
-            target="_blank"
-            rel="noopener noreferrer">Zohaib</a
-          >
-        </span>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a
-          class="footer-link"
+      <p class="footer-credit">
+        Built and maintained by <a
+          href="https://iamzohaib.me"
+          target="_blank"
+          rel="noopener noreferrer">Zohaib</a
+        >. Open source on <a
           href="https://github.com/hezohaib/glasscheck"
           target="_blank"
           rel="noopener noreferrer">GitHub</a
-        >
+        >, MIT licensed.
       </p>
       <div class="theme-switch" role="group" aria-label="Guide appearance">
         <button type="button" data-theme="light" aria-pressed="true">Light</button>
@@ -479,34 +473,29 @@ const rules = [
       border-top: 1px solid var(--gc-line);
     }
 
-    .footer-meta {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+    .footer-credit {
       margin: 0;
       font-size: 13px;
-      line-height: 1.4;
+      line-height: 1.55;
+      max-width: 34ch;
       color: var(--gc-muted);
+      text-wrap: pretty;
     }
 
-    .footer-sep {
-      color: var(--gc-muted);
-      opacity: 0.6;
-    }
-
-    .footer-link {
+    .footer-credit a {
       color: var(--gc-text);
-      font-size: 13px;
-      text-decoration: none;
-      transition: color 0.15s ease;
-    }
-
-    .footer-link:hover {
       text-decoration: underline;
-      text-underline-offset: 2px;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+      text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
     }
 
-    .footer-link:focus-visible {
+    .footer-credit a:hover {
+      text-decoration-color: currentColor;
+    }
+
+    .footer-credit a:focus-visible {
       border-radius: 4px;
       outline: 2px solid var(--gc-accent);
       outline-offset: 2px;
@@ -620,7 +609,7 @@ const rules = [
 
     @media (prefers-reduced-motion: reduce) {
       .theme-switch button,
-      .footer-link {
+      .footer-credit a {
         transition: none;
       }
     }

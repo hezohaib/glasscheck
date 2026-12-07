@@ -1,5 +1,4 @@
 import '@codedgar/puppertino/css/segmented-controls.css';
-import { Layers } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ContrastMetrics, PreviewComponentType } from '../types/glass';
 
@@ -228,13 +227,41 @@ export function TopBar({
       <style>{TOPBAR_SEGMENTED_CSS}</style>
       {/* Brand */}
       <div className="flex min-w-0 shrink-0 items-center gap-2">
-        <div className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-[#18181B]">
-          <Layers className="h-3.5 w-3.5 text-zinc-200" />
-        </div>
-        <span className="hidden text-sm font-semibold tracking-tight sm:inline">
-          GlassCheck
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          className="shrink-0"
+        >
+          <path
+            d="M12 3A9 9 0 0 0 12 21V3Z"
+            fill="#FFFFFF"
+            fill-opacity="0.22"
+          />
+          <path
+            d="M12 3A9 9 0 0 1 12 21V3Z"
+            fill="#FFFFFF"
+          />
+          <circle
+            cx="12"
+            cy="12"
+            r="9"
+            stroke="#FFFFFF"
+            stroke-width="1.8"
+          />
+        </svg>
+        <span
+          className="hidden text-sm tracking-[-0.02em] sm:inline"
+          aria-label="GlassCheck"
+        >
+          <span className="font-semibold text-white">Glass</span>
+          <span className="font-medium text-zinc-400">Check</span>
         </span>
-        <span className="text-sm font-semibold tracking-tight sm:hidden">GC</span>
+        <span className="text-sm font-semibold tracking-[-0.02em] sm:hidden">
+          GC
+        </span>
       </div>
 
       {/* Mobile component switcher */}
@@ -250,6 +277,16 @@ export function TopBar({
 
       {/* Desktop switcher + live telemetry */}
       <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-3">
+        <span
+          aria-hidden="true"
+          className="hidden shrink-0 lg:block"
+          style={{
+            height: '16px',
+            width: '1px',
+            background: 'rgba(255,255,255,0.1)',
+            margin: '0 6px',
+          }}
+        />
         <div className="hidden shrink-0 lg:flex">
           <SurfaceSegmentedControl
             name="surface-tab-desktop"

@@ -112,9 +112,7 @@ export function WorkbenchStage({
     stageHeight: number;
   } | null>(null);
   const regionRef = useRef<SampleRegion | null>(null);
-  const hotspotRef = useRef<HTMLDivElement | null>(null);
   const hotspotTooltipRef = useRef<HTMLDivElement | null>(null);
-  const hotspotPointerTypeRef = useRef<string>('mouse');
   const [hotspotTooltipOpen, setHotspotTooltipOpen] = useState(false);
 
   // Drag physics lives entirely in refs. The rAF loop writes the composited
@@ -577,7 +575,6 @@ export function WorkbenchStage({
       const target = event.target as Node | null;
       if (!target) return;
       if (
-        hotspotRef.current?.contains(target) ||
         hotspotTooltipRef.current?.contains(target)
       ) {
         return;
@@ -849,20 +846,7 @@ export function WorkbenchStage({
           </div>
         )}
 
-        {/* Live worst-case contrast beacon — exact sampler point, unclipped overlay */}
-        <style>{`
-          @keyframes gc-hotspot-pulse {
-            0%, 100% {
-              box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.5), 0 0 7px 1px rgba(255, 59, 48, 0.35);
-            }
-            50% {
-              box-shadow: 0 0 0 5px rgba(255, 59, 48, 0), 0 0 10px 2px rgba(255, 59, 48, 0.55);
-            }
-          }
-          .gc-hotspot-core {
-            animation: gc-hotspot-pulse 2.2s ease-in-out infinite;
-          }
-        `}</style>
+        {/* Exact sampler point overlay, unclipped */}
         {hotspotPoint && cardBox && (
           <div
             ref={beaconOverlayRef}
@@ -877,43 +861,6 @@ export function WorkbenchStage({
               transformOrigin: 'center center',
             }}
           >
-            <div
-              ref={hotspotRef}
-              aria-hidden={!hotspotVisible}
-              className={`absolute transition-[left,top,opacity] duration-300 ease-out ${
-                hotspotVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
-              }`}
-              style={{ left: hotspotX - 10, top: hotspotY - 10 }}
-            >
-              <button
-                type="button"
-                aria-label="Low Contrast Spot"
-                tabIndex={hotspotVisible ? 0 : -1}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  hotspotPointerTypeRef.current = e.pointerType;
-                }}
-                onPointerEnter={(e) => {
-                  if (e.pointerType === 'mouse') setHotspotTooltipOpen(true);
-                }}
-                onPointerLeave={(e) => {
-                  if (e.pointerType === 'mouse') setHotspotTooltipOpen(false);
-                }}
-                onClick={() => {
-                  if (hotspotPointerTypeRef.current === 'mouse') {
-                    setHotspotTooltipOpen(true);
-                  } else {
-                    setHotspotTooltipOpen((open) => !open);
-                  }
-                }}
-                className={`relative grid h-5 w-5 place-items-center rounded-full border border-[#FF3B30]/45 bg-[#FF3B30]/15 backdrop-blur-sm outline-none ${
-                  hotspotVisible ? 'pointer-events-auto' : 'pointer-events-none'
-                }`}
-              >
-                <span className="gc-hotspot-core relative h-2 w-2 rounded-full bg-[#FF3B30]" />
-              </button>
-            </div>
-
             {hotspotVisible && hotspotTooltipOpen && (
               <div
                 ref={hotspotTooltipRef}
