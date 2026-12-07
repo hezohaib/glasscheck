@@ -99,18 +99,30 @@ const rules = [
                 WCAG 2.1
                 <span>Compares brightness between two flat colors</span>
               </th>
-              <td data-label="Body">4.5:1 (AA), 7:1 (AAA)</td>
-              <td data-label="Large">3:1 (AA), 4.5:1 (AAA)</td>
+              <td data-label="Body">
+                <span class="metric-line">4.5:1 (AA)</span>
+                <span class="metric-line">7:1 (AAA)</span>
+              </td>
+              <td data-label="Large">
+                <span class="metric-line">3:1 (AA)</span>
+                <span class="metric-line">4.5:1 (AAA)</span>
+              </td>
               <td data-label="When">Accessibility audits and legal compliance</td>
             </tr>
             <tr>
               <th scope="row">
                 APCA
-                <span>Accounts for font size, font weight, and how eyes see light</span>
+                <span>Accounts for font size, weight, and light perception</span>
               </th>
-              <td data-label="Body">Lc 75 min, Lc 90+ ideal</td>
-              <td data-label="Large">Lc 45+ (24px bold)</td>
-              <td data-label="When">Checking real readability on blurred backgrounds</td>
+              <td data-label="Body">
+                <span class="metric-line">Lc 75 min</span>
+                <span class="metric-line">Lc 90+ ideal</span>
+              </td>
+              <td data-label="Large">
+                <span class="metric-line">Lc 45+</span>
+                <span class="metric-line">at 24px bold</span>
+              </td>
+              <td data-label="When">Checking real readability on blurred glass</td>
             </tr>
           </tbody>
         </table>
@@ -315,12 +327,13 @@ const rules = [
       margin: 26px 0 0;
       padding-left: 0;
       border-collapse: collapse;
+      table-layout: fixed;
       font-size: 14.5px;
       font-variant-numeric: tabular-nums;
     }
 
     .compare thead th {
-      padding: 0 16px 11px;
+      padding: 0 0 10px;
       border-bottom: 1px solid var(--gc-line);
       text-align: left;
       font-size: 11px;
@@ -331,23 +344,35 @@ const rules = [
       vertical-align: bottom;
     }
 
+    .compare thead th:nth-child(1) {
+      width: 31%;
+      padding-right: 16px;
+    }
+
+    .compare thead th:nth-child(2),
+    .compare thead th:nth-child(3) {
+      width: 21%;
+      padding-right: 12px;
+    }
+
+    .compare thead th:nth-child(4) {
+      width: 27%;
+      padding-right: 0;
+    }
+
     .compare thead th:first-child,
     .compare tbody th {
       padding-left: 0;
     }
 
-    .compare thead th:last-child,
-    .compare tbody td:last-child {
-      padding-right: 0;
-    }
-
     .compare tbody th {
-      padding: 20px 16px 20px 0;
+      padding: 16px 16px 16px 0;
       border-top: 1px solid var(--gc-line);
       text-align: left;
       vertical-align: top;
       font-size: 15px;
       font-weight: 600;
+      line-height: 1.45;
     }
 
     .compare tbody th span {
@@ -361,10 +386,27 @@ const rules = [
     }
 
     .compare tbody td {
-      padding: 20px 16px;
+      padding: 16px 0;
       border-top: 1px solid var(--gc-line);
       vertical-align: top;
+      line-height: 1.45;
+    }
+
+    .compare tbody td:nth-child(2),
+    .compare tbody td:nth-child(3) {
+      padding-right: 12px;
+    }
+
+    .metric-line {
+      display: block;
+      margin-top: 0;
+      white-space: nowrap;
       line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-line:first-child {
+      line-height: 1.45;
     }
 
     .note {
@@ -405,7 +447,7 @@ const rules = [
     /* Puppertino's .p-button sets a fixed 34px height with line-height: 1,
        which only centers the label through its own flex box. Own the box
        metrics here so no page or link rule can push the text off-center. */
-    .closing-cta {
+    .p-button.closing-cta {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -416,6 +458,19 @@ const rules = [
       margin: 2rem 0 0;
       line-height: 1.2;
       vertical-align: middle;
+      /* Puppertino's primary blue is 3.2:1 with white text; this deeper blue
+         keeps the Apple look at 5.5:1. */
+      color: #ffffff;
+      background-color: #0066cc;
+    }
+
+    .p-button.closing-cta:hover {
+      background-color: #0055b3;
+    }
+
+    .p-button.closing-cta:focus-visible {
+      outline: 2px solid var(--gc-accent);
+      outline-offset: 2px;
     }
 
     .guide-footer {
@@ -550,17 +605,24 @@ const rules = [
       }
 
       .compare tbody td {
-        display: flex;
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
         gap: 12px;
         margin-top: 10px;
+        padding: 0;
         font-size: 14px;
       }
 
       .compare tbody td::before {
         content: attr(data-label);
-        flex: 0 0 52px;
+        grid-column: 1;
         font-size: 12px;
         color: var(--gc-muted);
+      }
+
+      .compare tbody td .metric-line {
+        grid-column: 2;
+        line-height: 1.55;
       }
     }
 

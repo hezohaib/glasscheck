@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Braces, Check, Command, Copy, Download, ImageDown, Link2, X } from 'lucide-react';
 import type { GlassSettings, PreviewComponentType } from '../types/glass';
 import {
@@ -111,6 +111,35 @@ export function CodeExportModal({
   onDownloadAuditCard,
 }: CodeExportModalProps) {
   const [copied, setCopied] = useState<CopyKind | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Dialog behaviour: move focus in on open, close on Escape, and hand focus
+  // back to the button that opened the modal when it goes away.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -146,6 +175,9 @@ export function CodeExportModal({
   return (
     <div
       className="fixed inset-0 z-[60] grid place-items-center bg-black/45 p-4 backdrop-blur-[2px] sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gc-export-title"
       onClick={onClose}
     >
       <div
@@ -154,12 +186,15 @@ export function CodeExportModal({
       >
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.10] pb-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white">Export</h2>
+            <h2 id="gc-export-title" className="text-sm font-semibold text-white">
+              Export
+            </h2>
             <p className="mt-0.5 text-[11px] text-zinc-400">
               Generated locally from the current glass settings
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close export"

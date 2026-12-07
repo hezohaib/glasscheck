@@ -322,7 +322,7 @@ export function TopBar({
       <div className="flex shrink-0 items-center gap-1">
         <a
           href="/guide"
-          className="p-button p-button-touch p-button-secondary !h-[34px] !min-h-[34px] !min-w-[76px] !px-3.5 !py-0 !my-0 box-border inline-flex items-center justify-center leading-none text-[14px] font-medium border-0 no-underline"
+          className="p-button p-button-touch p-button-secondary p-dark-mode !h-[34px] !min-h-[34px] !min-w-[76px] !px-3.5 !py-0 !my-0 box-border inline-flex items-center justify-center leading-none text-[14px] font-medium border-0 no-underline"
         >
           Guide
         </a>
@@ -330,7 +330,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenExport}
-          className="p-button p-button-touch p-button-primary !h-[34px] !min-h-[34px] !min-w-[76px] !px-3.5 !py-0 !my-0 box-border inline-flex items-center justify-center leading-none text-[14px] font-medium border-0"
+          className="p-button p-button-touch p-button-primary p-dark-mode !h-[34px] !min-h-[34px] !min-w-[76px] !px-3.5 !py-0 !my-0 box-border inline-flex items-center justify-center leading-none text-[14px] font-medium border-0 !bg-[#0066CC] hover:!bg-[#0055B3]"
         >
           Export
         </button>

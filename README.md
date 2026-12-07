@@ -20,11 +20,13 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts the local Vite dev server. To build for production:
+`npm run dev` starts the local Astro dev server. To build for production:
 
 ```bash
 npm run build
 ```
+
+`npm run build` type-checks the project with `astro check` and writes the static site to `dist/`. Run `npm run preview` to serve that build locally.
 
 ## Author & License
 
