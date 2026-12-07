@@ -1,18 +1,17 @@
 # GlassCheck
 
-Samples the worst-case pixels behind `backdrop-filter` surfaces and scores the text on top with WCAG 2.1 and APCA, entirely in the browser.
+A browser tool for testing whether text stays readable over CSS `backdrop-filter` glass cards. Upload a wallpaper, tweak blur and tint values, and see real-time WCAG 2.1 and APCA scores before you write any code.
 
-## What it does
+## Features
 
-- Reads real backdrop pixels under the glass with Canvas 2D and grades the lowest-contrast sample, not the average one, so a highlight scrolling behind a card can't quietly fail you.
-- Reports both WCAG 2.1 contrast ratios and APCA `Lc` for the same text, and marks the failing hotspot on the stage.
-- Tunes blur, tint opacity, saturation, and the specular edge live, alongside type weight and size.
-- Auto-Fix solves for the minimum tint opacity that clears your target without turning the glass opaque.
-- Exports CSS with `backdrop-filter` plus `prefers-reduced-transparency` and `prefers-contrast` fallbacks, and keeps concentric border radii intact as `R_inner = max(0, R_outer - Padding)`.
+- Samples the actual pixels behind a glass card to find the lowest-contrast spot under your text
+- Calculates both WCAG 2.1 contrast ratios and APCA (`Lc`) scores live as you drag sliders
+- Lets you adjust blur, tint color, opacity, saturation, and border glow in real time
+- Includes an Auto-Fix option that nudges tint opacity until your text passes contrast targets
+- Exports ready-to-paste CSS
+- Runs completely in the browser, with no backend and no images uploaded to a server
 
-Nothing is uploaded. Image decoding, sampling, and PNG export all run client-side.
-
-## Local development
+## Getting Started
 
 ```bash
 git clone https://github.com/hezohaib/glasscheck.git
@@ -21,14 +20,14 @@ npm install
 npm run dev
 ```
 
+`npm run dev` starts the local Vite dev server. To build for production:
+
 ```bash
 npm run build
 ```
 
-`npm run dev` serves the workbench at `http://localhost:4321`. `npm run build` type-checks with `astro check` and writes the static bundle to `dist/`.
+## Author & License
 
-## Author & license
-
-Made by [Zohaib](https://iamzohaib.me). Source at [github.com/hezohaib/glasscheck](https://github.com/hezohaib/glasscheck).
+Built by [Zohaib](https://iamzohaib.me). Source is on [GitHub](https://github.com/hezohaib/glasscheck).
 
 Released under the MIT License; see [LICENSE](./LICENSE).

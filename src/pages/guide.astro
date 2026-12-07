@@ -4,32 +4,32 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 const steps = [
   {
     index: '1',
-    title: 'Choose a backdrop',
-    body: 'Load a wallpaper or drop in your own image. The failing frame is usually a highlight, not the center.',
+    title: 'Pick a background',
+    body: 'Choose one of the built-in wallpapers or upload your own image. Text usually fails over bright spots in a photo rather than the dark areas.',
   },
   {
     index: '2',
-    title: 'Tune the glass physics',
-    body: 'Adjust blur, tint opacity, saturation, and edge glow until the surface reads as glass without losing the content.',
+    title: 'Adjust the glass settings',
+    body: 'Change the blur, background tint, saturation, and border until the card looks right and the text is still easy to read.',
   },
   {
     index: '3',
-    title: 'Check contrast, then export',
-    body: 'Read live WCAG 2.1 and APCA scores at the worst pixel, then copy the CSS with concentric radii intact.',
+    title: 'Check the scores and copy the CSS',
+    body: 'Look at the live WCAG 2.1 and APCA numbers for the hardest-to-read spot behind your text, then copy the generated CSS.',
   },
 ];
 
 const rules = [
-  'Balance tint opacity against the busiest wallpaper, not the average one.',
-  'Keep blur between 16 and 24px: enough to abstract the backdrop, not so much that edges smear.',
-  'Use a hairline specular border to separate surfaces. A bright halo behind text costs more contrast than it adds.',
-  'Test light and dark backdrops. A card that passes on black can fail the moment a highlight passes behind it.',
+  'Set your tint opacity using a bright, detailed wallpaper so text stays readable everywhere.',
+  'A blur between 16px and 24px is usually enough to soften background details without washing out the edges.',
+  'A subtle 1px border helps define the card edge without adding bright glare behind your text.',
+  'Test your card on both light and dark wallpapers. Something that looks great on a dark background can become unreadable over a bright photo.',
 ];
 ---
 
 <BaseLayout
-  title="GlassCheck Guide — Translucent UI contrast reference"
-  description="A short reference for testing frosted glass: the three-step workflow, WCAG 2.1 versus APCA thresholds, and practical legibility rules."
+  title="Guide · GlassCheck"
+  description="How GlassCheck works: pick a background, adjust the glass settings, and read WCAG 2.1 and APCA contrast scores for your text."
   canonicalPath="/guide"
 >
   <script is:inline slot="head">
@@ -56,15 +56,15 @@ const rules = [
     <main class="guide-main">
       <section class="hero" aria-labelledby="guide-title">
         <p class="eyebrow">Guide</p>
-        <h1 id="guide-title">Readable glass, by the numbers.</h1>
+        <h1 id="guide-title">Checking text contrast on frosted glass</h1>
         <p class="lede">
-          GlassCheck samples the pixels behind a frosted surface and scores your text with WCAG 2.1
-          and APCA — entirely in the browser.
+          GlassCheck checks the pixels behind a blurred card and calculates WCAG 2.1 and APCA
+          contrast scores right in your browser.
         </p>
       </section>
 
       <section class="block" aria-labelledby="workflow-title">
-        <h2 id="workflow-title">Three steps</h2>
+        <h2 id="workflow-title">How it works</h2>
         <ol class="steps">
           {steps.map((step) => (
             <li>
@@ -80,7 +80,9 @@ const rules = [
 
       <section class="block" aria-labelledby="contrast-title">
         <h2 id="contrast-title">WCAG 2.1 vs APCA</h2>
-        <p class="block-lede">Both score the same text. They disagree about what readable means.</p>
+        <p class="block-lede">
+          Both formulas measure text readability, but they calculate contrast differently.
+        </p>
 
         <table class="compare">
           <thead>
@@ -95,32 +97,32 @@ const rules = [
             <tr>
               <th scope="row">
                 WCAG 2.1
-                <span>Luminance ratio on flat, opaque colors</span>
+                <span>Compares brightness between two flat colors</span>
               </th>
-              <td data-label="Body">4.5:1 AA · 7:1 AAA</td>
-              <td data-label="Large">3:1 AA · 4.5:1 AAA</td>
-              <td data-label="When">Compliance targets, audits, procurement</td>
+              <td data-label="Body">4.5:1 (AA), 7:1 (AAA)</td>
+              <td data-label="Large">3:1 (AA), 4.5:1 (AAA)</td>
+              <td data-label="When">Accessibility audits and legal compliance</td>
             </tr>
             <tr>
               <th scope="row">
                 APCA
-                <span>Perceptual lightness contrast, aware of weight and size</span>
+                <span>Accounts for font size, font weight, and how eyes see light</span>
               </th>
-              <td data-label="Body">Lc 75 minimum · Lc 90 preferred</td>
-              <td data-label="Large">Lc 45 and up at 24px bold</td>
-              <td data-label="When">Judging real readability on glass and thin type</td>
+              <td data-label="Body">Lc 75 min, Lc 90+ ideal</td>
+              <td data-label="Large">Lc 45+ (24px bold)</td>
+              <td data-label="When">Checking real readability on blurred backgrounds</td>
             </tr>
           </tbody>
         </table>
 
         <p class="note">
-          WCAG assumes an opaque, flat background. On glass, read the worst-case pixel: the score on a
-          calm wallpaper is rarely the score users get.
+          WCAG was built for solid backgrounds. Because a wallpaper changes behind a blurred card, pay
+          attention to the lowest score across the text box rather than the average.
         </p>
       </section>
 
       <section class="block" aria-labelledby="rules-title">
-        <h2 id="rules-title">Practical legibility rules</h2>
+        <h2 id="rules-title">Tips for readable glass</h2>
         <ul class="rules">
           {rules.map((rule) => <li>{rule}</li>)}
         </ul>
@@ -310,7 +312,8 @@ const rules = [
 
     .compare {
       width: 100%;
-      margin-top: 26px;
+      margin: 26px 0 0;
+      padding-left: 0;
       border-collapse: collapse;
       font-size: 14.5px;
       font-variant-numeric: tabular-nums;
@@ -339,7 +342,7 @@ const rules = [
     }
 
     .compare tbody th {
-      padding: 20px 16px;
+      padding: 20px 16px 20px 0;
       border-top: 1px solid var(--gc-line);
       text-align: left;
       vertical-align: top;
